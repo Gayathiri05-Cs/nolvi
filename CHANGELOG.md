@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-11-29
+
 Open-source readiness: the repository can be installed, contributed to and released by people who did not build
 it. The product features are those of 1.3.0.
 
@@ -42,6 +44,12 @@ it. The product features are those of 1.3.0.
   argument (`VITE_STRIPE_PUBLISHABLE_KEY`).
 - The compose files have a `portal` service and configurable Caddy ports.
 - The README describes the shipped features and the current status.
+
+### Fixed
+- The period selector of the profitability page no longer loses a date typed right after another one, or a date
+  followed by a tab change.
+- A PostgreSQL connection closed by the server (restart, `57P01`) is logged and replaced instead of stopping the
+  API process.
 
 ### Security
 - In production, the API refuses to start while a secret still has an example value published in the repository.
@@ -182,7 +190,8 @@ and tested.
 - Multi-tenant foundation (Better Auth organizations, row-level `orgId` scoping at
   the ORM, RBAC, cross-org negative tests).
 
-[Unreleased]: https://github.com/assinscreedFC/nolvi/compare/v1.3...HEAD
+[Unreleased]: https://github.com/assinscreedFC/nolvi/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/assinscreedFC/nolvi/compare/v1.3...v1.3.1
 [1.3.0]: https://github.com/assinscreedFC/nolvi/compare/v1.2...v1.3
 [1.2.0]: https://github.com/assinscreedFC/nolvi/compare/v1.1...v1.2
 [1.1.0]: https://github.com/assinscreedFC/nolvi/compare/v1.0...v1.1
