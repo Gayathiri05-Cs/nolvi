@@ -48,6 +48,14 @@ The bucket of the client portal files had no variable in the compose files befor
 MINIO_PORTAL_BUCKET=kessel-portal-files
 ```
 
+## Redis service removed
+
+The compose files no longer start Redis: no Nolvi code read it. Remove `REDIS_URL` from `.env` if you like (it is not read). The `redis` container of an existing install keeps running until you remove it (it holds no Nolvi data):
+
+```bash
+$COMPOSE up -d --remove-orphans
+```
+
 ## Example secrets refused in production
 
 Starting with the release after 1.3.0, the API refuses to start in production (the API image sets `NODE_ENV=production`) while a secret still has a value published in the repository: the example values of `.env.example` and the fixed test values. The migration step exits with code 3 and the log line starts with `Secrets d'exemple refusés en production :` (example secrets refused in production), followed by the names of the variables, never their values, and a pointer to `node scripts/init-env.mjs` and the commands of `.env.example`.

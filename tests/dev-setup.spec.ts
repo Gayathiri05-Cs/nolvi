@@ -93,14 +93,14 @@ describe("setupSteps", () => {
     expect(steps.map((step: { id: string }) => step.id)).toEqual(["install", "env", "infra", "wait", "migrate", "seed"]);
     const byId = Object.fromEntries(steps.map((step: { id: string; command?: string }) => [step.id, step.command]));
     expect(byId.install).toBe("pnpm install --frozen-lockfile");
-    expect(byId.infra).toBe("docker compose up -d postgres redis minio mailpit");
+    expect(byId.infra).toBe("docker compose up -d postgres minio mailpit");
     expect(byId.migrate).toBe("node scripts/dev-migrate.mjs");
     expect(byId.seed).toBe("pnpm --filter @nolvi/db prisma:seed");
   });
 
   it("ajoute facturx à l'infra avec --with-facturx", () => {
     const infra = setupSteps({ withFacturx: true }).find((step: { id: string }) => step.id === "infra");
-    expect(infra?.command).toBe("docker compose up -d postgres redis minio mailpit facturx");
+    expect(infra?.command).toBe("docker compose up -d postgres minio mailpit facturx");
   });
 });
 
@@ -130,6 +130,6 @@ describe("package.json", () => {
 
   it("expose pnpm dev:setup et démarre Mailpit avec dev:infra", () => {
     expect(pkg.scripts["dev:setup"]).toBe("node scripts/dev-setup.mjs");
-    expect(pkg.scripts["dev:infra"]).toBe("docker compose up postgres redis minio mailpit -d");
+    expect(pkg.scripts["dev:infra"]).toBe("docker compose up postgres minio mailpit -d");
   });
 });

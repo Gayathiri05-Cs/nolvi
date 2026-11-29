@@ -1,5 +1,5 @@
 # Nolvi: complete self-hosted stack (FOUND-04). A single `docker compose up` starts:
-# postgres + redis + minio + api (NestJS) + facturx + web (static) + portal (static) + caddy (reverse proxy).
+# postgres + minio + api (NestJS) + facturx + web (static) + portal (static) + caddy (reverse proxy).
 # All sensitive values come from the environment (.env, not committed), never hardcoded (CLAUDE.md security, T-1-05).
 
 services:
@@ -18,10 +18,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-
-  redis:
-    image: redis:7
-    restart: unless-stopped
 
   minio:
     # minio/minio is no longer published on Docker Hub: Chainguard image pinned by digest (only `latest` is free).
@@ -54,7 +50,6 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL}
-      REDIS_URL: ${REDIS_URL}
       PORT: 3000
       # MinIO (signed PDF storage, DELIV-03): endpoint = compose service name, internal network.
       # ACCESS/SECRET via .env (= ROOT_USER/PASSWORD or dedicated keys); never hardcoded (T-5-secret-cfg).
@@ -117,8 +112,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_started
       minio:
         condition: service_started
 

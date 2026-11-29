@@ -48,6 +48,6 @@ configuration, and the contents of `.env` files (operator responsibility).
   `.env.example`. In production the API refuses to start with an example value (see
   [docs/self-hosting.md](docs/self-hosting.md)).
 - Never commit `.env`; keep PKCS#12 signing material out of version control.
-- Terminate TLS at the reverse proxy (Caddy) and restrict database/MinIO/Redis to
+- Terminate TLS at the reverse proxy (Caddy) and restrict database/MinIO to
   the internal Docker network.
 - Keep the deployment on the latest release of the supported line.
