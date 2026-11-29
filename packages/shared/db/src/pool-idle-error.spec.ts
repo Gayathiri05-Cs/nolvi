@@ -35,18 +35,21 @@ describe("pool Kysely : une connexion inactive coupée par le serveur ne fait pa
     const admin = new pg.Client({ connectionString: container.uri });
     await admin.connect();
 
-    // Act : le serveur coupe toutes les autres connexions, comme à l'arrêt de Postgres.
-    await admin.query(
-      "select pg_terminate_backend(pid) from pg_stat_activity where pid <> pg_backend_pid() and datname = current_database()",
-    );
-    await admin.end();
+    try {
+      // Act : le serveur coupe les autres connexions client, comme à l'arrêt de Postgres.
+      await admin.query(
+        "select pg_terminate_backend(pid) from pg_stat_activity where pid <> pg_backend_pid() and datname = current_database() and backend_type = 'client backend'",
+      );
 
-    // Assert
-    await vi.waitFor(() => {
-      expect(warn).toHaveBeenCalledWith("Nolvi : connexion Postgres inactive perdue (pool Kysely)", "57P01");
-    });
-    const { rows } = await sql<{ one: number }>`select 1 as one`.execute(db);
-    expect(rows).toEqual([{ one: 1 }]);
-    warn.mockRestore();
+      // Assert
+      await vi.waitFor(() => {
+        expect(warn).toHaveBeenCalledWith("Nolvi : connexion Postgres inactive perdue (pool Kysely)", "57P01");
+      });
+      const { rows } = await sql<{ one: number }>`select 1 as one`.execute(db);
+      expect(rows).toEqual([{ one: 1 }]);
+    } finally {
+      await admin.end();
+      warn.mockRestore();
+    }
   });
 });
