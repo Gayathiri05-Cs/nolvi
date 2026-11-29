@@ -5,6 +5,7 @@ import { MagicLinkPage } from "@/pages/magic-link/ui/magic-link-page";
 import { DashboardPage } from "@/pages/dashboard/ui/dashboard-page";
 import { Error401Page } from "@/pages/error-401/ui/error-401-page";
 import { portalApi } from "@/shared/lib/api";
+import { BRANDING_QUERY_KEY } from "@/shared/lib/branding-query";
 
 // Shell portail client — QueryClient + BrowserRouter.
 // Routes : / → magic-link exchange, /dashboard → dashboard 3 sections, * → 401 uniforme.
@@ -14,11 +15,12 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } },
 });
 
-// Hook branding : échoue silencieusement sur 401 (pas de JWT avant l'échange de magic-link).
+// Hook branding : échoue silencieusement sur 401 (pas de JWT avant l'échange de magic-link) ; l'échange
+// réussi l'invalide pour que le logo et la couleur apparaissent sans recharger la page.
 // Pas de branding = fallback CSS DEFAULT_BRAND_COLOR.
 function useBranding() {
   const query = useQuery({
-    queryKey: ["portal-branding"],
+    queryKey: BRANDING_QUERY_KEY,
     queryFn: portalApi.branding,
     retry: false,
   });

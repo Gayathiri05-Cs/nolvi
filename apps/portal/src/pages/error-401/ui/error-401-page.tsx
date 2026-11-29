@@ -16,7 +16,6 @@ export function Error401Page() {
         <h1
           className="mt-4 text-xl font-semibold tracking-tight text-slate-900"
           tabIndex={-1}
-          // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
         >
           {t("portal:error_401.title")}

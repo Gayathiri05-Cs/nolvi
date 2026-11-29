@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, Circle, FileText, Image, Archive, File } from "lucide-react";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
+import { buttonVariants } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Separator } from "@/shared/ui/separator";
 import { portalApi, PortalUnauthorizedError, type PortalFileDto } from "@/shared/lib/api";
@@ -265,16 +265,16 @@ export function DashboardPage() {
                     <span className="text-sm text-slate-900">{file.filename}</span>
                     <span className="text-xs text-slate-400">{formatFileSize(file.sizeBytes)}</span>
                   </div>
-                  <Button variant="outline" size="sm" asChild>
-                    <a
-                      href={file.presignedUrl}
-                      download
-                      rel="noopener noreferrer"
-                      aria-label={`${t("portal:files.download")} ${file.filename}`}
-                    >
-                      {t("portal:files.download")}
-                    </a>
-                  </Button>
+                  {/* Un lien stylé en bouton : le Button du portail n'a pas d'asChild, un <a> dans un <button> est invalide. */}
+                  <a
+                    href={file.presignedUrl}
+                    download
+                    rel="noopener noreferrer"
+                    aria-label={`${t("portal:files.download")} ${file.filename}`}
+                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                  >
+                    {t("portal:files.download")}
+                  </a>
                 </li>
               ))}
             </ul>
