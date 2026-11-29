@@ -29,6 +29,10 @@ it. The product features are those of 1.3.0.
 - A secret scan of the full history with gitleaks, and a check that no private path was ever committed.
 - `RELEASING.md`, the release process and the maintainer checklist.
 
+### Removed
+- The `redis` service and the `REDIS_URL` variable: no Nolvi code used Redis, and `redis:7` (Redis 7.4) is not
+  under an open source licence. See `UPGRADE.md`, section "Redis service removed".
+
 ### Changed
 - The project is renamed from Kessel to Nolvi: repository `assinscreedFC/nolvi`, workspace packages `@nolvi/*`,
   release images `ghcr.io/assinscreedfc/nolvi-*`, variables `NOLVI_*`, webhook headers `X-Nolvi-*` and MCP

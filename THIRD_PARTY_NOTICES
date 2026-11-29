@@ -799,7 +799,3 @@ Pulled by the compose files, not redistributed by Nolvi
 Caddy 2 | reverse proxy service of docker-compose.yml (caddy:2, 2.11.9 when checked) | Apache-2.0 | https://raw.githubusercontent.com/caddyserver/caddy/master/LICENSE
 PostgreSQL 16 | database service of docker-compose.yml (postgres:16, 16.15 when checked) | PostgreSQL License | https://www.postgresql.org/about/licence/
 MinIO | object storage service of docker-compose.yml (Chainguard image pinned by digest) | AGPL-3.0 | https://raw.githubusercontent.com/minio/minio/master/LICENSE
-Redis 7.4 | cache service of docker-compose.yml (redis:7 resolves to 7.4.11 when checked, 2026-11-29) | RSALv2 OR SSPLv1 (source-available, not OSI open source; Redis 7.2 and earlier were BSD-3-Clause, Redis 8 adds AGPL-3.0 as a third choice) | https://raw.githubusercontent.com/redis/redis/7.4.11/LICENSE.txt
-
-Redis note: the compose service is pulled from upstream and not redistributed by Nolvi, and no Nolvi code is linked
-with Redis. The licence of the pulled version still matters to anyone who self-hosts, which is why it is stated here.

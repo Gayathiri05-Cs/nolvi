@@ -2,8 +2,8 @@
 // tests/dev-setup.spec.ts. Aucun effet de bord au chargement : ni processus, ni fichier, ni réseau.
 
 const MIN_NODE_MAJOR = 22;
-// Services lancés par compose : Redis est attendu par la pile, Mailpit capture les e-mails (profil dev).
-const INFRA_SERVICES = ["postgres", "redis", "minio", "mailpit"];
+// Services lancés par compose : Mailpit capture les e-mails (profil dev).
+const INFRA_SERVICES = ["postgres", "minio", "mailpit"];
 
 /**
  * Problèmes bloquants, en français ; tableau vide quand tout est prêt.

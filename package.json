@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "nx run-many -t dev --projects=api,web,portal --parallel=3",
     "dev:setup": "node scripts/dev-setup.mjs",
-    "dev:infra": "docker compose up postgres redis minio mailpit -d",
+    "dev:infra": "docker compose up postgres minio mailpit -d",
     "dev:db": "node scripts/dev-migrate.mjs",
     "dev:api": "nx run api:dev",
     "dev:web": "nx run web:dev",
