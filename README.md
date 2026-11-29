@@ -91,9 +91,15 @@ deletion and the list of subprocessors.
 
 ## Screenshots
 
-<!-- README-CAPTURES: pending owner validation -->
-Screenshots are not published yet. The captures to produce are listed in
-[docs/readme-captures.md](docs/readme-captures.md); they are added here once validated.
+![From a deal to an issued invoice, in under 20 seconds](docs/assets/capture-07-demo-loop.gif)
+
+| | |
+|---|---|
+| ![CRM pipeline with deals by stage](docs/assets/capture-01-pipeline.png) | ![Public proposal with its quote and the signature form](docs/assets/capture-03-proposal-signature.png) |
+| ![Issued invoice with VAT totals and the Factur-X download](docs/assets/capture-04-invoice-facturx.png) | ![Client portal with the agency's logo and colour](docs/assets/capture-05-client-portal.png) |
+
+All data shown is fictional. The captures still to produce are listed in
+[docs/readme-captures.md](docs/readme-captures.md).
 
 ## Quick start
 
