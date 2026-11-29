@@ -4,7 +4,7 @@ import { formatFileSize, formatMoney } from "./format";
 
 // Intl fr sépare les milliers et le symbole par des espaces insécables : on normalise avant de comparer.
 function plain(value: string): string {
-  return value.replace(/[  ]/g, " ");
+  return value.replace(/[\u00a0\u202f]/g, " ");
 }
 
 // test-setup.ts remet fr après chaque test.

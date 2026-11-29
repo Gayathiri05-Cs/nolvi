@@ -44,7 +44,6 @@ export function MagicLinkPage() {
         setState("error");
       });
     // Only runs on mount — no deps needed
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (state === "error") {
