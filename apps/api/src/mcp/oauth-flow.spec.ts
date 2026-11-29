@@ -329,7 +329,7 @@ describe("e2e OAuth des connecteurs (MCP-04)", () => {
       expect(token.access_token.split(".")).toHaveLength(1);
 
       const opaque = await mcpPost(app, token.access_token, TOOLS_LIST);
-      const unknown = await mcpPost(app, "ksl_live_inconnue", TOOLS_LIST);
+      const unknown = await mcpPost(app, "nolvi_live_inconnue", TOOLS_LIST);
       expect(opaque.status).toBe(401);
       expect(opaque.text).toBe(unknown.text);
       expect(opaque.headers.get("www-authenticate")).toBe(unknown.headers.get("www-authenticate"));

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- API keys start with `nolvi_live_` instead of `ksl_live_`. Keys created before are refused: see `UPGRADE.md`,
+  section "API key prefix".
+
 ## [1.3.1] - 2026-11-29
 
 Open-source readiness: the repository can be installed, contributed to and released by people who did not build

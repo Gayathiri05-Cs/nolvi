@@ -11,7 +11,7 @@ import { toApiLocale, type ApiLocale } from "../i18n/locale";
 import { toMcpRole, type McpPrincipal, type RequestWithMcp } from "./mcp-principal";
 
 // McpAuthGuard — authentifie /mcp (D-01). Seule l'authentification Bearer ouvre le MCP : le cookie de session web
-// est ignoré (pas de CSRF possible, T-05-14). Deux voies, un principal : clé API `ksl_live_` ou JWT OAuth (plan 06).
+// est ignoré (pas de CSRF possible, T-05-14). Deux voies, un principal : clé API `nolvi_live_` ou JWT OAuth (plan 06).
 //
 // Sécurité :
 //  - 401 UNIFORME (même corps, même en-tête) pour toute identification qui échoue : absente, mal formée,
@@ -26,7 +26,7 @@ import { toMcpRole, type McpPrincipal, type RequestWithMcp } from "./mcp-princip
 //    jeton (T-05-21).
 
 const BEARER_PREFIX = "Bearer ";
-const KEY_PREFIX = "Bearer ksl_live_";
+const KEY_PREFIX = "Bearer nolvi_live_";
 
 // D-05 : message exact affiché à l'utilisateur de l'assistant quand le propriétaire a coupé le MCP. Référence française
 // (specs) : le texte envoyé vient de mcp.errors.disabled, dans la langue de l'organisation.

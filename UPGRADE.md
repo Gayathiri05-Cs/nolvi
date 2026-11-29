@@ -48,6 +48,12 @@ The bucket of the client portal files had no variable in the compose files befor
 MINIO_PORTAL_BUCKET=kessel-portal-files
 ```
 
+## API key prefix
+
+API keys start with `nolvi_live_` instead of `ksl_live_`, the prefix kept from the Kessel name. A key created before this
+version is refused by the public API (`/api/v1`) and by the MCP server. Create a new key in Settings > API & webhooks,
+update the integrations and assistants that use it, then revoke the old one.
+
 ## Redis service removed
 
 The compose files no longer start Redis: no Nolvi code read it. Remove `REDIS_URL` from `.env` if you like (it is not read). The `redis` container of an existing install keeps running until you remove it (it holds no Nolvi data):
