@@ -31,7 +31,7 @@ pnpm dev:setup
 ```
 
 `pnpm dev:setup` checks the prerequisites, installs the dependencies (`pnpm install --frozen-lockfile`), writes `.env`
-and `.env.local` with freshly generated secrets, starts PostgreSQL, Redis, MinIO and Mailpit with Docker Compose,
+and `.env.local` with freshly generated secrets, starts PostgreSQL, MinIO and Mailpit with Docker Compose,
 waits for PostgreSQL, applies the migrations and loads demo data. It never overwrites an existing env file and can be
 run again at any time: migrations converge and the seed creates no duplicates. It prints no secret value.
 

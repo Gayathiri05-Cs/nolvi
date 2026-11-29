@@ -7,7 +7,7 @@ set -euo pipefail
 #
 # Projet compose nolvi-smoke, images ghcr.io/assinscreedfc/nolvi-<service>:<version> déjà présentes en local :
 # les images Nolvi ne sont jamais tirées ni construites (--no-build --pull never) ; seules les images amont
-# (postgres, redis, minio, caddy) sont tirées. Sans service : toute la pile. Tout est supprimé à la sortie
+# (postgres, minio, caddy) sont tirées. Sans service : toute la pile. Tout est supprimé à la sortie
 # (down -v et dossier temporaire), sauf KEEP_UP=1.
 #
 # Secrets : node scripts/init-env.mjs écrit un fichier d'environnement aux secrets aléatoires dans un dossier
@@ -34,7 +34,7 @@ host_path() {
 COMPOSE_FILE_NAME="docker-compose.release.yml"
 IMAGE_PREFIX="ghcr.io/assinscreedfc/nolvi-"
 NOLVI_SERVICES=(facturx portal web api)
-UPSTREAM_SERVICES=(postgres redis minio caddy)
+UPSTREAM_SERVICES=(postgres minio caddy)
 PROBE_TRIES=60
 PROBE_DELAY_S=2
 HTTP_PORT="${SMOKE_HTTP_PORT:-18080}"
@@ -85,7 +85,7 @@ for service in api web portal; do
   fi
 done
 if in_list caddy "${started[@]}"; then
-  for service in api web portal postgres redis minio; do
+  for service in api web portal postgres minio; do
     in_list "$service" "${started[@]}" || started+=("$service")
   done
 fi

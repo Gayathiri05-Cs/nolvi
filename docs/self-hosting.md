@@ -2,7 +2,7 @@
 
 This guide takes you from a blank machine to a running Nolvi instance, then through the whole life of the instance: domains and HTTPS, the client portal, backups, updates and removal. Every step is a command you can copy.
 
-Nolvi runs as a Docker Compose stack: PostgreSQL, Redis, MinIO (file storage), the NestJS API, the Factur-X service, the dashboard, the client portal and Caddy as the only entry point.
+Nolvi runs as a Docker Compose stack: PostgreSQL, MinIO (file storage), the NestJS API, the Factur-X service, the dashboard, the client portal and Caddy as the only entry point.
 
 Some log lines and startup errors are still written in French. They are quoted word for word in code spans, so that you can search your logs for them.
 
@@ -21,7 +21,7 @@ docker --version
 docker compose version
 ```
 
-- Disk: the Nolvi images take about 4.3 GB (API 2.75 GB, Factur-X 1.32 GB, dashboard and portal about 100 MB each), plus PostgreSQL, MinIO, Redis and Caddy. Plan at least 15 GB of free disk before your data. This is a starting point, not a measured minimum.
+- Disk: the Nolvi images take about 4.3 GB (API 2.75 GB, Factur-X 1.32 GB, dashboard and portal about 100 MB each), plus PostgreSQL, MinIO and Caddy. Plan at least 15 GB of free disk before your data. This is a starting point, not a measured minimum.
 - Memory: plan at least 4 GB of RAM for the whole stack. This figure has not been measured; confirm it on your own load. Building from source needs more while the API image builds.
 - `openssl` to generate secrets, and `git` plus Node.js 22 if you install from source or want `scripts/init-env.mjs` to generate the secrets for you.
 - Ports 80, 443 and 5174 free on the host. Caddy always publishes the three; [Troubleshooting](#troubleshooting) shows how to move them.
@@ -329,7 +329,6 @@ For a source install, use `-f docker-compose.yml` in both commands. Then remove 
 - **Proposal signature certificate.** Neither compose file mounts a signing certificate at `SIGNING_P12_PATH`. Until one is mounted, signing a proposal on its public page answers 503 and the rest of the application works. Create the `.p12` with the `openssl` commands of `.env.example` (with `SIGNING_P12_PASSPHRASE` as its passphrase) and mount it read-only in the `api` service, for example with the volume line `./nolvi-signing.p12:/run/secrets/nolvi-signing.p12:ro`. This mount is not covered by the release smoke.
 - **Architecture.** Images exist for `linux/amd64` only.
 - **Image size.** The API image is about 2.75 GB (Chromium is included to render PDFs), the Factur-X image about 1.32 GB.
-- **Redis licence.** The compose files pull the upstream `redis:7` image (Redis 7.4), whose licence is RSALv2 or SSPLv1, not an OSI open source licence. Nolvi does not redistribute it, and the API does not read Redis today.
 - **One API instance per customer.** Scheduled tasks and the signup rate limit assume a single API container. Do not scale the `api` service.
 - **Published images.** Images are published starting with the first public release. Before that, install from source.
 

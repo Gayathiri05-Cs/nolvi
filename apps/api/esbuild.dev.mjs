@@ -10,7 +10,7 @@ import { copyI18nCatalogues } from "./copy-i18n.mjs";
 
 // Dev watch mode : même pipeline SWC que esbuild.mjs (decoratorMetadata) + restart auto via node:child_process.
 // Usage : node apps/api/esbuild.dev.mjs
-// Requiert : infra docker en cours (postgres:5433 redis minio)
+// Requiert : infra docker en cours (postgres:5433 minio)
 // Env : .env.local (priorité) puis .env — shell > .env.local > .env
 
 const here = dirname(fileURLToPath(import.meta.url));

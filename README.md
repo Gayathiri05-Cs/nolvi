@@ -140,7 +140,7 @@ pnpm dev
 ```
 
 `pnpm dev:setup` installs the dependencies, writes the env files with generated secrets, starts PostgreSQL,
-Redis, MinIO and Mailpit, applies the migrations and loads demo data. `pnpm dev` starts the API, the dashboard
+MinIO and Mailpit, applies the migrations and loads demo data. `pnpm dev` starts the API, the dashboard
 and the portal in watch mode. Tests, conventions and the pull request flow are in
 [CONTRIBUTING.md](CONTRIBUTING.md); the module contract is in [MODULES.md](MODULES.md), and coding agents start
 from [AGENTS.md](AGENTS.md).

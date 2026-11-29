@@ -491,7 +491,6 @@ describe("THIRD_PARTY_NOTICES livré (D-09)", () => {
     "nginx",
     "Caddy",
     "PostgreSQL",
-    "Redis",
     "MinIO",
   ])("nomme %s avec une licence et une source", (composant) => {
     // Arrange

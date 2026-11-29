@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Environnement de dev en une commande (D-10) : prérequis, dépendances, fichiers d'environnement, services compose
-// (Postgres, Redis, MinIO, Mailpit), migrations par scripts/dev-migrate.mjs, seed.
+// (Postgres, MinIO, Mailpit), migrations par scripts/dev-migrate.mjs, seed.
 //   pnpm dev:setup [--with-facturx]
 // Relançable : un fichier d'environnement existant n'est jamais réécrit, les migrations convergent et le seed
 // ne duplique rien. Aucune valeur n'est affichée : seulement « créé » ou « conservé » et une empreinte SHA-256.
