@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bootTestApp } from "../test-app";
 import { ISSUABLE_SIREN, ISSUABLE_SIRET } from "../test-helpers/legal-fixtures";
 
-// e2e POST /api/v1/contacts — pousser un lead (clé ksl_live_) puis créer un deal avec l'id renvoyé.
+// e2e POST /api/v1/contacts — pousser un lead (clé nolvi_live_) puis créer un deal avec l'id renvoyé.
 //
 // Prouve : création (201) / re-push dédoublonné (200), rattachement ClientOrg par SIREN, non-écrasement,
 // concurrence, isolation entre orgs, enveloppe 401 / 400. Postgres réel via bootTestApp.
@@ -319,7 +319,7 @@ describe("e2e POST /api/v1/contacts (push d'un lead)", () => {
     expect(noKeyBody.success).toBe(false);
     expect(noKeyBody.error?.code).toBe("unauthorized");
 
-    const bad = await push("ksl_live_invalide", { name: "X", email: em("badkey") });
+    const bad = await push("nolvi_live_invalide", { name: "X", email: em("badkey") });
     expect(bad.status).toBe(401);
     expect(bad.json.success).toBe(false);
     expect(bad.json.error?.code).toBe("unauthorized");

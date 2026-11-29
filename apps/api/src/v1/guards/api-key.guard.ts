@@ -3,7 +3,7 @@ import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from
 import { basePrisma } from "@nolvi/db";
 import { toApiLocale, type ApiLocale } from "../../i18n/locale";
 
-// ApiKeyGuard (API-02) — authentifie les requêtes API v1 via Bearer ksl_live_ + SHA-256 lookup.
+// ApiKeyGuard (API-02) — authentifie les requêtes API v1 via Bearer nolvi_live_ + SHA-256 lookup.
 //
 // Sécurité :
 //  - T-5-enum : 401 UNIFORME pour toute failure (clé absente, mauvais préfixe, inconnue, révoquée).
@@ -32,7 +32,7 @@ export class ApiKeyGuard implements CanActivate {
     const auth = req.headers.authorization;
 
     // 401 uniforme si header manquant ou format incorrect (T-5-enum).
-    if (!auth?.startsWith("Bearer ksl_live_")) {
+    if (!auth?.startsWith("Bearer nolvi_live_")) {
       throw new UnauthorizedException();
     }
 

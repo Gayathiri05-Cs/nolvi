@@ -4,8 +4,8 @@ import { bootTestApp } from "../test-app";
 // e2e API-01 — API key generate / revoke (RED specs — plan 05-02 implements).
 //
 // Prouve :
-//  - POST /api/settings/api-keys (session cookie) génère une clé format ksl_live_<32hex>,
-//    retourne la clé en clair UNE seule fois + prefix ksl_live_<8hex>.
+//  - POST /api/settings/api-keys (session cookie) génère une clé format nolvi_live_<32hex>,
+//    retourne la clé en clair UNE seule fois + prefix nolvi_live_<8hex>.
 //  - GET /api/settings/api-keys ne renvoie JAMAIS la clé brute (seulement prefix/name/status).
 //  - La clé brute authentifie GET /api/v1/deals (Authorization: Bearer) -> 200.
 //  - DELETE /api/settings/api-keys/:id révoque ; la même clé -> 401 immédiat.
@@ -73,7 +73,7 @@ describe("e2e /api/settings/api-keys (API-01 : generate + revoke + anti-énumér
     await app?.stop();
   });
 
-  it("POST /api/settings/api-keys -> 201, body.key matches /^ksl_live_[0-9a-f]{32}$/, body.prefix is ksl_live_ + 8 hex", async () => {
+  it("POST /api/settings/api-keys -> 201, body.key matches /^nolvi_live_[0-9a-f]{32}$/, body.prefix is nolvi_live_ + 8 hex", async () => {
     const res = await fetch(`${app.baseUrl}/api/settings/api-keys`, {
       method: "POST",
       headers: { "content-type": "application/json", cookie: cookieA },
@@ -81,8 +81,8 @@ describe("e2e /api/settings/api-keys (API-01 : generate + revoke + anti-énumér
     });
     expect(res.status).toBe(201);
     const body = (await res.json()) as { key: string; prefix: string; id: string };
-    expect(body.key).toMatch(/^ksl_live_[0-9a-f]{32}$/);
-    expect(body.prefix).toMatch(/^ksl_live_[0-9a-f]{8}$/);
+    expect(body.key).toMatch(/^nolvi_live_[0-9a-f]{32}$/);
+    expect(body.prefix).toMatch(/^nolvi_live_[0-9a-f]{8}$/);
     expect(body.id).toBeTruthy();
   });
 
@@ -157,7 +157,7 @@ describe("e2e /api/settings/api-keys (API-01 : generate + revoke + anti-énumér
 
     // Wrong key (not matching any org)
     const wrongKey = await fetch(`${app.baseUrl}/api/v1/deals`, {
-      headers: { Authorization: "Bearer ksl_live_deadbeefdeadbeefdeadbeefdeadbeef" },
+      headers: { Authorization: "Bearer nolvi_live_deadbeefdeadbeefdeadbeefdeadbeef" },
     });
     expect(wrongKey.status).toBe(401);
   });
@@ -177,7 +177,7 @@ describe("e2e /api/settings/api-keys (API-01 : generate + revoke + anti-énumér
     expect((await app.basePrisma.apiKey.findUniqueOrThrow({ where: { id: created.id } })).userId).toBe(user.id);
 
     const legacy = await app.basePrisma.apiKey.create({
-      data: { orgId: orgIdA, name: "Legacy key", keyHash: `legacy-${Date.now()}`, prefix: "ksl_live_00000000" },
+      data: { orgId: orgIdA, name: "Legacy key", keyHash: `legacy-${Date.now()}`, prefix: "nolvi_live_00000000" },
     });
     expect(legacy.userId).toBeNull();
 
@@ -193,9 +193,9 @@ describe("e2e /api/settings/api-keys (API-01 : generate + revoke + anti-énumér
 
   it("une clé sans utilisateur (historique) authentifie toujours /api/v1", async () => {
     const { createHash } = await import("node:crypto");
-    const key = "ksl_live_00000000000000000000000000000001";
+    const key = "nolvi_live_00000000000000000000000000000001";
     await app.basePrisma.apiKey.create({
-      data: { orgId: orgIdA, name: "Legacy v1", keyHash: createHash("sha256").update(key).digest("hex"), prefix: "ksl_live_00000000" },
+      data: { orgId: orgIdA, name: "Legacy v1", keyHash: createHash("sha256").update(key).digest("hex"), prefix: "nolvi_live_00000000" },
     });
     const res = await fetch(`${app.baseUrl}/api/v1/deals`, { headers: { Authorization: `Bearer ${key}` } });
     expect(res.status).toBe(200);

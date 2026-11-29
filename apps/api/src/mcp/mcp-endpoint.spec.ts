@@ -108,7 +108,7 @@ describe("e2e /mcp (MCP-01, D-01)", () => {
       const body = { jsonrpc: "2.0", id: 1, method: "tools/list" };
       const results = await Promise.all([
         mcpPost(app, null, body),
-        mcpPost(app, "ksl_live_inconnue", body),
+        mcpPost(app, "nolvi_live_inconnue", body),
         mcpPost(app, revoked, body),
         mcpPost(app, "abc", body),
       ]);

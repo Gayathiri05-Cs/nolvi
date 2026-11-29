@@ -731,7 +731,7 @@ model ProcessedStripeEvent {
 }
 
 // === API Keys (Phase 5, API-01) ===
-// ApiKey : format `ksl_live_…`, stockée hashée SHA-256 (jamais la clé brute — T-5-apikey).
+// ApiKey : format `nolvi_live_…`, stockée hashée SHA-256 (jamais la clé brute — T-5-apikey).
 // orgId FK -> Organization.id (SCOPED_MODELS v1.1).
 // keyHash @unique — lookup par hash O(1) ; prefix affiché pour identification côté UI (8 chars).
 // revokedAt nullable — révocation douce (pas de DELETE), auditable.
@@ -740,7 +740,7 @@ model ApiKey {
   orgId     String
   name      String
   keyHash   String       @unique // SHA-256 hex — jamais la clé brute (T-5-apikey)
-  prefix    String // "ksl_live_" + 8 chars (affiché pour identification)
+  prefix    String // "nolvi_live_" + 8 chars (affiché pour identification)
   revokedAt DateTime?
   createdAt DateTime     @default(now())
   // v1.3 Phase 5 (D-02) — créateur de la clé, SANS clé étrangère (la table "user" n'existe pas encore

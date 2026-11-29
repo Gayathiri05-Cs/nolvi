@@ -112,7 +112,7 @@ describe("e2e export RGPD (RGPD-01 — real PG)", () => {
       },
     });
     await app.basePrisma.apiKey.create({
-      data: { orgId: targetOrgId, name: "Clé", keyHash: `${SECRET_MARKER}-key-${targetOrgId}`, prefix: "ksl_live_abcd1234" },
+      data: { orgId: targetOrgId, name: "Clé", keyHash: `${SECRET_MARKER}-key-${targetOrgId}`, prefix: "nolvi_live_abcd1234" },
     });
     await app.basePrisma.webhookEndpoint.create({
       data: { orgId: targetOrgId, url: "https://example.com/hook", secret: `${SECRET_MARKER}-webhook`, events: ["deal.won"] },

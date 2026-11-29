@@ -5,7 +5,7 @@ description: Use when adding or changing an endpoint of the public REST API (`/a
 
 # Add an `/api/v1` endpoint
 
-The public API is versioned, authenticated by an organization API key (`Bearer ksl_live_...`),
+The public API is versioned, authenticated by an organization API key (`Bearer nolvi_live_...`),
 rate-limited per key and wrapped in a uniform envelope. Controllers live in `apps/api/src/v1/`
 and call the same domain services as the web app. Read `MODULES.md` (section "Exposing a
 module") first.

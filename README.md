@@ -77,7 +77,7 @@ status, and exchange files. Branding follows the organisation's logo and colour.
 
 ### Public API and webhooks
 
-A REST API under `/api/v1` with `ksl_live_` API keys and rate limiting, and outgoing webhooks signed with
+A REST API under `/api/v1` with `nolvi_live_` API keys and rate limiting, and outgoing webhooks signed with
 HMAC-SHA256.
 
 ### MCP server for AI assistants

@@ -13,7 +13,7 @@ import { forOrg } from "@nolvi/db";
 @Injectable()
 export class ApiKeyService {
   /**
-   * Génère une clé API `ksl_live_<32hex>` pour l'org.
+   * Génère une clé API `nolvi_live_<32hex>` pour l'org.
    * Retourne { id, key, prefix } — `key` brute retournée UNE SEULE FOIS, jamais stockée/loggée.
    * `userId` : l'utilisateur créateur, au nom duquel la clé agit sur /mcp (D-02, U-09).
    */
@@ -23,9 +23,9 @@ export class ApiKeyService {
     userId: string,
   ): Promise<{ id: string; key: string; prefix: string }> {
     const rand = randomBytes(16).toString("hex"); // 32 hex chars
-    const key = `ksl_live_${rand}`;
+    const key = `nolvi_live_${rand}`;
     const keyHash = createHash("sha256").update(key).digest("hex");
-    const prefix = `ksl_live_${rand.slice(0, 8)}`;
+    const prefix = `nolvi_live_${rand.slice(0, 8)}`;
 
     const row = await forOrg(orgId).apiKey.create({
       data: { name, keyHash, prefix, userId } as never,

@@ -57,7 +57,7 @@ export async function createMcpApiKey(
   userId: string | null,
   opts: { revoked?: boolean } = {},
 ): Promise<{ key: string; id: string }> {
-  const key = `ksl_live_${randomBytes(16).toString("hex")}`;
+  const key = `nolvi_live_${randomBytes(16).toString("hex")}`;
   const row = await app.basePrisma.apiKey.create({
     data: {
       orgId,
