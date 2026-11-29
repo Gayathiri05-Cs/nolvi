@@ -1,7 +1,7 @@
 # README captures
 
-The README has no screenshot yet. Its Screenshots section holds the marker
-`<!-- README-CAPTURES: pending owner validation -->` and links to this file. This file lists the captures to
+The README shows the captures marked as published below. While none was published, its Screenshots section
+held the marker `<!-- README-CAPTURES: pending owner validation -->` and linked to this file. This file lists the captures to
 produce and the pipeline that turns them into published images. No capture is invented or generated from
 nothing: each one is a real screen of a running instance.
 
@@ -26,6 +26,7 @@ nothing: each one is a real screen of a running instance.
 ### Pipeline dashboard
 
 - Id: `capture-01-pipeline`
+- Status: published.
 - Screen: dashboard, CRM pipeline (kanban of deals).
 - Shows: deals spread over the pipeline columns, one deal being dragged or highlighted.
 - Demo data: one organisation "Studio Exemple", eight deals for four fictional clients, amounts between 2,000
@@ -36,6 +37,7 @@ nothing: each one is a real screen of a running instance.
 ### AI proposal from a brief
 
 - Id: `capture-02-ai-proposal`
+- Status: to produce (needs an AI provider configured on the instance).
 - Screen: proposal editor right after an AI generation from a brief.
 - Shows: the brief on one side, the generated proposal and its priced quote lines on the other.
 - Demo data: a short fictional brief (website redesign for a bakery), an AI provider configured on a model of
@@ -46,6 +48,7 @@ nothing: each one is a real screen of a running instance.
 ### Public proposal and e-signature
 
 - Id: `capture-03-proposal-signature`
+- Status: published.
 - Screen: public proposal page seen by the client, signature step.
 - Shows: the proposal with its quote total and the signature form.
 - Demo data: the proposal of capture 02, sent to a fictional client contact.
@@ -55,6 +58,7 @@ nothing: each one is a real screen of a running instance.
 ### Invoice with Factur-X and the legal checklist
 
 - Id: `capture-04-invoice-facturx`
+- Status: published.
 - Screen: invoice detail before issue, with the legal checklist passed and the Factur-X download available after
   issue.
 - Shows: invoice lines with VAT per rate, the checklist items in a passed state, the invoice number.
@@ -66,6 +70,7 @@ nothing: each one is a real screen of a running instance.
 ### Client portal
 
 - Id: `capture-05-client-portal`
+- Status: published.
 - Screen: client portal home after a magic-link sign-in.
 - Shows: the client's proposals, payments and project status, with the organisation's logo and colour.
 - Demo data: the fictional client of captures 03 and 04, a branding logo made for the demo.
@@ -75,6 +80,7 @@ nothing: each one is a real screen of a running instance.
 ### MCP connector in an assistant
 
 - Id: `capture-06-mcp-assistant`
+- Status: to produce (needs a hosted assistant that reaches the instance over a public URL).
 - Screen: an AI assistant connected to the Nolvi MCP server, answering a question about the pipeline and
   preparing a draft.
 - Shows: the assistant's answer built from Nolvi data, and the draft it prepared (never an issued document).
@@ -85,6 +91,7 @@ nothing: each one is a real screen of a running instance.
 ### Short demo of the full loop
 
 - Id: `capture-07-demo-loop`
+- Status: published.
 - Screen: dashboard, from a deal to a signed proposal to an issued invoice.
 - Shows: the loop in one short sequence, without sound, under 20 seconds.
 - Demo data: the data of captures 01 to 04.
