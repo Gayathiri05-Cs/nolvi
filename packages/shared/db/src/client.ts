@@ -27,6 +27,11 @@ export const basePrisma = new PrismaClient({
 });
 
 const kyselyPool = new Pool({ connectionString: DATABASE_URL });
+// Sans écouteur, une connexion inactive coupée par le serveur (redémarrage de Postgres, 57P01) devient un
+// événement `error` non géré qui fait tomber le process. Le pool retire la connexion et en ouvre une autre.
+kyselyPool.on("error", (error: Error & { code?: string }) => {
+  console.warn("Nolvi : connexion Postgres inactive perdue (pool Kysely)", error.code ?? error.name);
+});
 
 export const db = new Kysely<DB>({
   dialect: new PostgresDialect({ pool: kyselyPool }),

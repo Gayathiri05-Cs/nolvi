@@ -2,3 +2,5 @@
 *.sh text eol=lf
 docker-entrypoint.sh text eol=lf
 Dockerfile text eol=lf
+# Lue ligne par ligne par scripts/check-private-history.sh et tests/repo-hygiene.spec.ts : un CR casse la comparaison.
+scripts/private-paths.txt text eol=lf

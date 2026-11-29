@@ -31,6 +31,9 @@ const UI_FLOOR = 250;
 
 // --- Cas unitaires ----------------------------------------------------------------------------------------------
 
+// Balayage réel de tout le dépôt : plus de 5 s (délai par défaut) sur une machine chargée.
+const SWEEP_TIMEOUT_MS = 60_000;
+
 describe("findHardcodedFrench : interface", () => {
   it.each([
     ["texte JSX", "const a = <p>Aucune facture</p>;", "Aucune facture"],
@@ -220,5 +223,5 @@ describe("français en dur : balayage réel", () => {
       return;
     }
     expect(violations.map(({ path, line, text }) => `${path}:${line}: "${text}"`)).toEqual([]);
-  });
+  }, SWEEP_TIMEOUT_MS);
 });
