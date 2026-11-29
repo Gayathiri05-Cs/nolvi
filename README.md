@@ -118,7 +118,7 @@ docker compose -f docker-compose.yml --env-file .env up -d --build
 `scripts/init-env.mjs` writes `.env` with fresh secrets. Do not copy `.env.example` as is: in production the API
 refuses to start while one of its example secrets is still in use (see [UPGRADE.md](UPGRADE.md)).
 
-With release images, once a release is published on GitHub: download `docker-compose.release.yml`,
+With release images: download `docker-compose.release.yml`,
 `nolvi.env.example` and `Caddyfile` from the release, write `.env`, then run:
 
 ```bash
@@ -164,8 +164,6 @@ Tests use Vitest with Testcontainers against a real PostgreSQL.
   the MCP server, several AI providers, protected signup and GDPR tools.
 - **v1.4: in progress.** Open-source readiness of this repository, refund on credit note, recurring billing,
   and automatic issue and send of invoices.
-
-Release images on GitHub Container Registry are not published yet; until then, install from source.
 
 ## Community
 
