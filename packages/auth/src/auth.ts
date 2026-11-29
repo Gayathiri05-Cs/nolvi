@@ -11,7 +11,7 @@ import { verifyLinkGuard } from "./verify-link-guard";
 import { createSignupGateHook, type CaptchaCheck } from "./signup-gate";
 import { altchaSecretFromEnv, verifyAltchaPayload } from "./captcha";
 import { authMailLocaleFromRequest, authMailer } from "./mail-bridge";
-import { describeError } from "./describe-error";
+import { describeError, formatLoggedError } from "./describe-error";
 import { resolveTrustedOrigins } from "./trusted-origins";
 import { oauthPlugins } from "./oauth";
 import { guardOAuthRegistration } from "./guard-oauth-registration";
@@ -39,6 +39,11 @@ if (!DATABASE_URL) {
 // BETTER_AUTH_SECRET : clé de signature des sessions/cookies. JAMAIS hardcodée (CLAUDE.md security).
 // En dev/test, Better Auth génère une clé éphémère si absente ; en prod elle DOIT être fournie.
 const authPool = new Pool({ connectionString: DATABASE_URL });
+// Sans écouteur, une connexion inactive coupée par le serveur (redémarrage de Postgres, 57P01) devient un
+// événement `error` non géré qui fait tomber le process. Le pool retire la connexion et en ouvre une autre.
+authPool.on("error", (error) => {
+  console.warn("Nolvi : connexion Postgres inactive perdue (pool Better Auth)", formatLoggedError(error));
+});
 
 // Origines de confiance (anti-CSRF) : voir trusted-origins.ts (vide par défaut en production).
 const trustedOrigins = resolveTrustedOrigins(process.env);
