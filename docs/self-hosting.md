@@ -8,7 +8,7 @@ Some log lines and startup errors are still written in French. They are quoted w
 
 There are two ways to install:
 
-- **Release images**: you download three files and Docker pulls the prebuilt images from `ghcr.io/assinscreedfc/nolvi-*`. The images are published by the maintainer starting with the first public release. Until a release lists them, use the second way.
+- **Release images**: you download three files and Docker pulls the prebuilt images from `ghcr.io/assinscreedfc/nolvi-*`.
 - **From source**: you clone the repository and Docker builds the images on your machine.
 
 ## Prerequisites
@@ -330,7 +330,6 @@ For a source install, use `-f docker-compose.yml` in both commands. Then remove 
 - **Architecture.** Images exist for `linux/amd64` only.
 - **Image size.** The API image is about 2.75 GB (Chromium is included to render PDFs), the Factur-X image about 1.32 GB.
 - **One API instance per customer.** Scheduled tasks and the signup rate limit assume a single API container. Do not scale the `api` service.
-- **Published images.** Images are published starting with the first public release. Before that, install from source.
 
 ## Troubleshooting
 
