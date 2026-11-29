@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { portalApi } from "@/shared/lib/api";
+import { BRANDING_QUERY_KEY } from "@/shared/lib/branding-query";
 import { usePortalLang } from "@/shared/lib/use-portal-lang";
 import { Error401Page } from "@/pages/error-401/ui/error-401-page";
 
@@ -13,6 +15,7 @@ import { Error401Page } from "@/pages/error-401/ui/error-401-page";
 // État loading : Skeleton card animate-pulse. JAMAIS de spinner.
 export function MagicLinkPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { t } = useTranslation();
   const { lang, switchPortalLang } = usePortalLang();
   const [state, setState] = useState<"loading" | "error">("loading");
@@ -29,6 +32,9 @@ export function MagicLinkPage() {
       .exchange(token)
       .then((res) => {
         if (res.ok) {
+          // Le branding a été demandé avant la session (401) : on le relit avec le cookie posé. reset et non
+          // invalidate : si la première lecture est encore en vol, invalidate s'y rattache au lieu de relire.
+          void queryClient.resetQueries({ queryKey: BRANDING_QUERY_KEY });
           navigate("/dashboard", { replace: true });
         } else {
           setState("error");
