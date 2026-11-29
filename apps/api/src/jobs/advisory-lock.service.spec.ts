@@ -2,21 +2,33 @@ import { Logger } from "@nestjs/common";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { startPostgres } from "../../../../tests/setup/testcontainers";
 import { CONNECT_ERROR_CODE, FAULT_SECRET, injectClientFault } from "../test-helpers/pg-client-faults";
-import { AdvisoryLockService } from "./advisory-lock.service";
+
+// Importé dynamiquement APRÈS avoir posé l'environnement : le service importe @nolvi/auth, qui exige DATABASE_URL
+// au chargement et une BETTER_AUTH_URL valide à l'initialisation. Sans cela, la spec ne passait qu'après une
+// autre spec du même fork (singleFork) qui avait posé ces variables.
+type AdvisoryLockService = import("./advisory-lock.service").AdvisoryLockService;
+const SPEC_ENV_KEYS = ["DATABASE_URL", "BETTER_AUTH_URL"] as const;
 
 describe("AdvisoryLockService (Postgres réel)", () => {
   let stop: () => Promise<void>;
   let service: AdvisoryLockService;
+  const previousEnv = Object.fromEntries(SPEC_ENV_KEYS.map((key) => [key, process.env[key]]));
 
   beforeAll(async () => {
     const pg = await startPostgres();
     stop = pg.stop;
     process.env.DATABASE_URL = pg.uri;
+    process.env.BETTER_AUTH_URL ??= "http://localhost:3000";
+    const { AdvisoryLockService } = await import("./advisory-lock.service");
     service = new AdvisoryLockService();
   }, 120_000);
 
   afterAll(async () => {
     await stop?.();
+    for (const key of SPEC_ENV_KEYS) {
+      if (previousEnv[key] === undefined) delete process.env[key];
+      else process.env[key] = previousEnv[key];
+    }
   });
 
   it("n'exécute fn qu'une fois pour deux appels concurrents sur la même clé", async () => {
