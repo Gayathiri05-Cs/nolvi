@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - API keys start with `nolvi_live_` instead of `ksl_live_`. Keys created before are refused: see `UPGRADE.md`,
   section "API key prefix".
+- The API, web and portal images build and run on Node 24 (LTS) instead of Node 22, and CI runs on Node 24:
+  see `UPGRADE.md`, section "Node 24 images".
 
 ## [1.3.1] - 2026-11-29
 

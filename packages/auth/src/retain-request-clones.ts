@@ -7,7 +7,8 @@ import type { BetterAuthPlugin } from "better-auth";
 // et email-verification re-clonent l'originale : `TypeError: unusable`, donc 500 intermittent.
 // On garde une référence forte à chaque clone tant que la requête vit : le registre ne se déclenche plus.
 // `onRequest` s'exécute dans le `handler` du routeur, avant le clone de better-call, sur la même instance.
-// À retirer quand Node embarquera undici >= 7 (à revérifier avec un script de repro sous GC forcé).
+// À retirer quand Node 22 (undici 6) ne sera plus accepté pour une installation depuis les sources ; les
+// images tournent sur Node 24 (undici 7), où le plugin reste inoffensif même si le défaut est corrigé.
 export const retainRequestClones = {
   id: "nolvi-retain-request-clones",
   onRequest: async (request: Request): Promise<void> => {

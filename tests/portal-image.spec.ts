@@ -152,11 +152,11 @@ describe("images web et portail (D-15)", () => {
   const fromLines = (rel: string): string[] => instructions(rel).filter((line) => line.startsWith("FROM "));
   const NGINX_PINNED = /^FROM nginx:(\d+\.\d+)-alpine AS runtime$/;
 
-  it.each(["apps/web/Dockerfile", "apps/portal/Dockerfile"])("%s construit sur node:22-alpine et tourne sur un nginx x.y-alpine épinglé", (rel) => {
+  it.each(["apps/web/Dockerfile", "apps/portal/Dockerfile"])("%s construit sur node:24-alpine et tourne sur un nginx x.y-alpine épinglé", (rel) => {
     const froms = fromLines(rel);
 
     expect(froms).toHaveLength(2);
-    expect(froms[0]).toBe("FROM node:22-alpine AS build");
+    expect(froms[0]).toBe("FROM node:24-alpine AS build");
     expect(froms[1]).toMatch(NGINX_PINNED);
     expect(instructions(rel).filter((line) => /nginx:(alpine|latest|stable|mainline)/.test(line))).toEqual([]);
   });
