@@ -199,9 +199,11 @@ describe("e2e POST /api/public/proposals/:token/sign (DELIV-03/04 : signature PA
     const { getStorageToken } = await import("@nestjs/throttler");
     const throttlerStorage = app.get(getStorageToken(), { strict: false }) as {
       storage?: Map<string, unknown>;
+      hitExpirations?: Map<string, unknown>; // @nestjs/throttler >= 6.8 : horodatages des hits, à vider avec storage
     };
     resetThrottle = () => {
       throttlerStorage.storage?.clear();
+      throttlerStorage.hitExpirations?.clear();
     };
 
     stop = async () => {

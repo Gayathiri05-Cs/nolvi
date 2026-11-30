@@ -186,9 +186,11 @@ describe("e2e WON atomique (AI-01) — ProposalOutcome(WON) dans la $transaction
     const { getStorageToken } = await import("@nestjs/throttler");
     const throttlerStorage = app.get(getStorageToken(), { strict: false }) as {
       storage?: Map<string, unknown>;
+      hitExpirations?: Map<string, unknown>; // @nestjs/throttler >= 6.8 : horodatages des hits, à vider avec storage
     };
     resetThrottle = () => {
       throttlerStorage.storage?.clear();
+      throttlerStorage.hitExpirations?.clear();
     };
 
     stop = async () => {

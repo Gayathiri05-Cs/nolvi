@@ -147,8 +147,9 @@ describe("e2e spin-up projet (real Postgres)", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const throttlerStorage = (app as any)._nestApp?.get?.(getStorageToken(), { strict: false }) as {
       storage?: Map<string, unknown>;
+      hitExpirations?: Map<string, unknown>; // @nestjs/throttler >= 6.8 : horodatages des hits, à vider avec storage
     } | undefined;
-    resetThrottle = () => { throttlerStorage?.storage?.clear(); };
+    resetThrottle = () => { throttlerStorage?.storage?.clear(); throttlerStorage?.hitExpirations?.clear(); };
 
     cookieA = await signup("spinup-A");
     await setupOrg(cookieA, "OrgSpinupA");
