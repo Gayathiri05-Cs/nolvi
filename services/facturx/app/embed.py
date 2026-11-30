@@ -11,7 +11,28 @@ Locked decisions (03-CONTEXT): profile EN16931 (Comfort), AFRelationship must be
 
 from __future__ import annotations
 
+from io import BytesIO
+
+from pypdf import PdfReader, PdfWriter
+
 from app.schematron import xml_check_schematron
+
+
+def _without_base_xmp(base_pdfa: bytes) -> bytes:
+    """Return `base_pdfa` without its catalog `/Metadata` entry.
+
+    factur-x 7 replaces an existing XMP stream in place, and on some WeasyPrint
+    files the old stream is still written under the same object number: veraPDF
+    then reads a metadata stream it cannot parse (ISO 19005-3 6.6.2.1 / 6.6.4).
+    Without a base XMP, the library adds its Factur-X XMP as a fresh object.
+    """
+    writer = PdfWriter(clone_from=PdfReader(BytesIO(base_pdfa)))
+    if "/Metadata" not in writer._root_object:
+        return base_pdfa
+    del writer._root_object["/Metadata"]
+    output = BytesIO()
+    writer.write(output)
+    return output.getvalue()
 
 
 def embed_facturx(base_pdfa: bytes, cii_xml: bytes) -> bytes:
@@ -27,14 +48,11 @@ def embed_facturx(base_pdfa: bytes, cii_xml: bytes) -> bytes:
 
     xml_check_schematron(cii_xml)
     return generate_from_binary(
-        base_pdfa,
+        _without_base_xmp(base_pdfa),
         cii_xml,
         flavor="factur-x",
         level="en16931",
         afrelationship="Alternative",
         check_xsd=True,
         check_schematron=False,
-        # factur-x >= 7 flate-compresses the XMP stream by default; veraPDF -f 3b then rejects
-        # some files ("metadata stream serialized incorrectly"). Plain XMP, as with 5.1.
-        xmp_compression=False,
     )

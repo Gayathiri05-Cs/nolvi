@@ -390,6 +390,7 @@ dependencies = [
     { name = "jinja2" },
     { name = "lxml" },
     { name = "pydantic" },
+    { name = "pypdf" },
     { name = "saxonche" },
     { name = "uvicorn", extra = ["standard"] },
     { name = "weasyprint" },
@@ -398,7 +399,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "httpx" },
-    { name = "pypdf" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
 ]
@@ -410,6 +410,7 @@ requires-dist = [
     { name = "jinja2", specifier = ">=3.1" },
     { name = "lxml", specifier = ">=6.1.1" },
     { name = "pydantic", specifier = ">=2" },
+    { name = "pypdf", specifier = ">=7.1.1" },
     { name = "saxonche" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.34" },
     { name = "weasyprint", specifier = "==69.0" },
@@ -418,7 +419,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "httpx", specifier = ">=0.27" },
-    { name = "pypdf", specifier = ">=7.1.1" },
     { name = "pytest", specifier = ">=8" },
     { name = "pytest-asyncio", specifier = ">=0.24" },
 ]
