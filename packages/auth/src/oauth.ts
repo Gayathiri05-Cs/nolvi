@@ -2,12 +2,12 @@ import { jwt } from "better-auth/plugins";
 import { oauthProvider } from "@better-auth/oauth-provider";
 import { MCP_SCOPES } from "@nolvi/shared";
 
-// Serveur d'autorisation OAuth des connecteurs d'assistants (MCP-04, D-01) : @better-auth/oauth-provider 1.6.18
+// Serveur d'autorisation OAuth des connecteurs d'assistants (MCP-04, D-01) : @better-auth/oauth-provider 1.7.28
 // et son enregistrement dynamique. Les URL publiées ici (émetteur, ressource) deviennent un contrat pour les
 // connecteurs déjà enregistrés : ne plus les changer après livraison.
 //
-// Le plugin `mcp()` de better-auth est écarté (bâti sur `oidc-provider`, déprécié). Pas de CIMD ni de mise à
-// niveau 1.7 dans cette phase ; ne pas copier les exemples de la doc en ligne (1.7.x).
+// Le plugin `mcp()` de better-auth est écarté (bâti sur `oidc-provider`, déprécié). Pas de CIMD (Client ID
+// Metadata Documents) : l'enregistrement dynamique reste le seul chemin.
 
 const ACCESS_TOKEN_TTL_SECONDS = 3600;
 const REFRESH_TOKEN_TTL_SECONDS = 2_592_000;
@@ -47,7 +47,17 @@ export function oauthPlugins() {
       // Pas d'« openid » : serveur OAuth pur (RFC 8414), pas OIDC.
       scopes: [...MCP_SCOPES],
       // `resource` doit valoir exactement l'URL /mcp : le jeton est alors un JWT d'audience /mcp, sinon opaque.
-      validAudiences: [mcpResourceUrl()],
+      // 1.7 : `validAudiences` n'existe plus, les ressources sont une table (`oauthResource`) amorcée depuis cette liste
+      // (mode insertOnly par défaut : une ligne déjà présente n'est jamais écrasée).
+      resources: [mcpResourceUrl()],
+      // Une seule ressource, que tout client pouvait déjà demander en 1.6 (validAudiences global). Désactiver le lien
+      // par client évite d'avoir à remplir `oauthClientResource` pour les connecteurs déjà enregistrés : sans cela,
+      // 1.7 répondrait `invalid_target` à chacun d'eux jusqu'à une reconnexion.
+      enforcePerClientResources: false,
+      // 1.7 classe par défaut un enregistrement sans `application_type` en « web », qui interdit les redirections http
+      // en boucle locale. Claude Code et MCP Inspector s'enregistrent ainsi (guardOAuthRegistration les autorise) :
+      // « infer » les classe « native » dès qu'une redirection est en boucle locale, sans assouplir les clients web.
+      clientRegistrationDefaultApplicationType: "infer",
       // Pas de client_credentials : un jeton sans utilisateur n'a aucun usage sur /mcp.
       grantTypes: ["authorization_code", "refresh_token"],
       // Aucune gestion de clients par un compte connecté : /oauth2/create-client et /update-client contourneraient
