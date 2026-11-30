@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-11-30
+
+Maintenance release: dependency upgrades and fixes. Read `UPGRADE.md` before upgrading: API keys created before
+this version are refused.
+
 ### Changed
+- NestJS 11 becomes 12, with its add-ons, and the other dependencies are brought up to date.
 - Better Auth and `@better-auth/oauth-provider` 1.6.18 become 1.7.28. The database migration only adds tables and
   columns, existing accounts and already connected assistants keep working: see `UPGRADE.md`, section "Better Auth 1.7".
 - API keys start with `nolvi_live_` instead of `ksl_live_`. Keys created before are refused: see `UPGRADE.md`,
@@ -16,6 +22,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   see `UPGRADE.md`, section "Node 24 images".
 - The Factur-X service uses factur-x 7. The EN16931 schematron still runs inside the service (saxonche), with no
   external Saxon server: factur-x 7 would otherwise skip the business rules silently.
+
+### Fixed
+- The client portal shows the agency's logo and colour right after sign-in, not only after a reload.
+- The download button of a file in the client portal is a valid link.
+
+### Security
+- Anonymous dynamic registration of OAuth clients (MCP assistants) refuses the metadata that would make the server
+  call a URL chosen by the client (`jwks_uri`, `backchannel_logout_uri` and related fields).
 
 ## [1.3.1] - 2026-11-29
 
@@ -200,7 +214,8 @@ and tested.
 - Multi-tenant foundation (Better Auth organizations, row-level `orgId` scoping at
   the ORM, RBAC, cross-org negative tests).
 
-[Unreleased]: https://github.com/assinscreedFC/nolvi/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/assinscreedFC/nolvi/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/assinscreedFC/nolvi/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/assinscreedFC/nolvi/compare/v1.3...v1.3.1
 [1.3.0]: https://github.com/assinscreedFC/nolvi/compare/v1.2...v1.3
 [1.2.0]: https://github.com/assinscreedFC/nolvi/compare/v1.1...v1.2
