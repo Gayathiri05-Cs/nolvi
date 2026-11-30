@@ -8,7 +8,7 @@ Some log lines and startup errors are still written in French. They are quoted w
 
 There are two ways to install:
 
-- **Release images**: you download three files and Docker pulls the prebuilt images from `ghcr.io/assinscreedfc/nolvi-*`.
+- **Release images**: you download three files and Docker pulls the prebuilt images from `ghcr.io/nolvihq/nolvi-*`.
 - **From source**: you clone the repository and Docker builds the images on your machine.
 
 ## Prerequisites
@@ -34,9 +34,9 @@ Create an installation directory and download the three release assets of the ve
 
 ```bash
 mkdir -p /opt/nolvi && cd /opt/nolvi
-curl -fLO https://github.com/assinscreedFC/nolvi/releases/download/<version>/docker-compose.release.yml
-curl -fLO https://github.com/assinscreedFC/nolvi/releases/download/<version>/nolvi.env.example
-curl -fLO https://github.com/assinscreedFC/nolvi/releases/download/<version>/Caddyfile
+curl -fLO https://github.com/nolvihq/nolvi/releases/download/<version>/docker-compose.release.yml
+curl -fLO https://github.com/nolvihq/nolvi/releases/download/<version>/nolvi.env.example
+curl -fLO https://github.com/nolvihq/nolvi/releases/download/<version>/Caddyfile
 ```
 
 `nolvi.env.example` is the `.env.example` of the repository, published under a name without a leading dot because GitHub renames release assets that start with a dot. The commands of this guide run from this directory.
@@ -44,7 +44,7 @@ curl -fLO https://github.com/assinscreedFC/nolvi/releases/download/<version>/Cad
 ### From source
 
 ```bash
-git clone https://github.com/assinscreedFC/nolvi.git /opt/nolvi
+git clone https://github.com/nolvihq/nolvi.git /opt/nolvi
 cd /opt/nolvi
 git checkout <version>
 ```

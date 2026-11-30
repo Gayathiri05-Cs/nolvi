@@ -6,7 +6,7 @@ set -euo pipefail
 #   bash scripts/release-images.sh <version> [service...]
 #
 # Services : facturx, portal, web, api (construits dans cet ordre). Image <préfixe><service>, tags <version> et latest.
-# Préfixe : NOLVI_IMAGE_PREFIX (défaut ghcr.io/assinscreedfc/nolvi-). Aucun push : les images restent locales.
+# Préfixe : NOLVI_IMAGE_PREFIX (défaut ghcr.io/nolvihq/nolvi-). Aucun push : les images restent locales.
 #
 # Garde D-15 : refuse de construire depuis un checkout qui contient le moindre fichier non suivi ou ignoré (le
 # working tree principal a node_modules et des dossiers privés gitignorés qu'un contexte de build capturerait).
@@ -17,7 +17,7 @@ cd "$(dirname "$0")/.."
 log() { echo "[release-images] $*"; }
 
 ALL_SERVICES=(facturx portal web api)
-IMAGE_PREFIX="${NOLVI_IMAGE_PREFIX:-ghcr.io/assinscreedfc/nolvi-}"
+IMAGE_PREFIX="${NOLVI_IMAGE_PREFIX:-ghcr.io/nolvihq/nolvi-}"
 
 version="${1:-}"
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -79,7 +79,7 @@ for service in "${ALL_SERVICES[@]}"; do
     --file "$dockerfile" \
     --tag "${image}:${version}" \
     --tag "${image}:latest" \
-    --label "org.opencontainers.image.source=https://github.com/assinscreedFC/nolvi" \
+    --label "org.opencontainers.image.source=https://github.com/nolvihq/nolvi" \
     --label "org.opencontainers.image.version=${version}" \
     --label "org.opencontainers.image.revision=${revision}" \
     --label "org.opencontainers.image.licenses=AGPL-3.0-only" \

@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for the idea. Search the existing issues and discussions first.
-        For an open question or a rough idea, [GitHub Discussions](https://github.com/assinscreedFC/nolvi/discussions) is a better start.
+        For an open question or a rough idea, [GitHub Discussions](https://github.com/nolvihq/nolvi/discussions) is a better start.
   - type: textarea
     id: problem
     attributes:

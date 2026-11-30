@@ -5,7 +5,7 @@ set -euo pipefail
 #
 #   bash scripts/release-smoke.sh <version> [service...]
 #
-# Projet compose nolvi-smoke, images ghcr.io/assinscreedfc/nolvi-<service>:<version> déjà présentes en local :
+# Projet compose nolvi-smoke, images ghcr.io/nolvihq/nolvi-<service>:<version> déjà présentes en local :
 # les images Nolvi ne sont jamais tirées ni construites (--no-build --pull never) ; seules les images amont
 # (postgres, minio, caddy) sont tirées. Sans service : toute la pile. Tout est supprimé à la sortie
 # (down -v et dossier temporaire), sauf KEEP_UP=1.
@@ -32,7 +32,7 @@ host_path() {
 }
 
 COMPOSE_FILE_NAME="docker-compose.release.yml"
-IMAGE_PREFIX="ghcr.io/assinscreedfc/nolvi-"
+IMAGE_PREFIX="ghcr.io/nolvihq/nolvi-"
 NOLVI_SERVICES=(facturx portal web api)
 UPSTREAM_SERVICES=(postgres minio caddy)
 PROBE_TRIES=60

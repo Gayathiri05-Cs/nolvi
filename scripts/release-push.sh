@@ -8,7 +8,7 @@ set -euo pipefail
 # Pousse <préfixe><service>:<version> pour facturx, portal, web et api. Avec --latest, pousse aussi
 # <préfixe><service>:latest : le workflow de release ne le demande que si la version est la plus haute des tags
 # (node scripts/release.mjs is-latest), pour qu'une relance sur un ancien tag ne ramène jamais latest en arrière.
-# Préfixe : NOLVI_IMAGE_PREFIX (défaut ghcr.io/assinscreedfc/nolvi-).
+# Préfixe : NOLVI_IMAGE_PREFIX (défaut ghcr.io/nolvihq/nolvi-).
 # Ne se connecte jamais au registre : l'étape docker/login-action du job publish du workflow de release s'en charge.
 # Sans --confirm-push, ou avec une version mal formée, refus (sortie 2) avant tout appel à docker.
 # Le dry run local (scripts/release-dry-run.sh) n'appelle jamais ce script.
@@ -22,7 +22,7 @@ refuse() {
 }
 
 SERVICES=(facturx portal web api)
-IMAGE_PREFIX="${NOLVI_IMAGE_PREFIX:-ghcr.io/assinscreedfc/nolvi-}"
+IMAGE_PREFIX="${NOLVI_IMAGE_PREFIX:-ghcr.io/nolvihq/nolvi-}"
 
 version="${1:-}"
 confirm="${2:-}"

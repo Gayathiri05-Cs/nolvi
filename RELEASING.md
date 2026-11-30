@@ -51,7 +51,7 @@ longer; free memory fell from 3.6 GB to 0.5 GB during the api build.
 
 The items are in a safe order: decisions that cannot be undone once the repository is public come first, the
 first release comes next, and the visibility switch is the very last step. Tick each item only when its check
-passes. The repository is `assinscreedFC/nolvi`.
+passes. The repository is `nolvihq/nolvi`.
 
 ## Before going public
 
@@ -93,11 +93,11 @@ passes. The repository is `assinscreedFC/nolvi`.
     back before pushing, then push each branch and each tag you keep by name:
 
     ```bash
-    git clone --bare https://github.com/assinscreedFC/nolvi.git nolvi-rewrite.git
+    git clone --bare https://github.com/nolvihq/nolvi.git nolvi-rewrite.git
     cd nolvi-rewrite.git
     git filter-repo --message-callback 'import re; return re.sub(rb"(?mi)^co-authored-by:.*claude.*\n?", b"", message)'
     git log --all --format=%B | grep -i -c '^co-authored-by:.*claude'
-    git remote add origin https://github.com/assinscreedFC/nolvi.git
+    git remote add origin https://github.com/nolvihq/nolvi.git
     git push --force origin main
     git push --force origin v1.0 v1.1 v1.2 v1.3
     ```
@@ -131,9 +131,9 @@ passes. The repository is `assinscreedFC/nolvi`.
 
   ```bash
   git push -u origin gsd/v1.4-phase-01-open-source
-  gh pr create --repo assinscreedFC/nolvi --base main --head gsd/v1.4-phase-01-open-source \
+  gh pr create --repo nolvihq/nolvi --base main --head gsd/v1.4-phase-01-open-source \
     --title "Open-source readiness (v1.4 phase 1)" --body "Repository ready for open source. See RELEASING.md."
-  gh pr checks gsd/v1.4-phase-01-open-source --repo assinscreedFC/nolvi --watch
+  gh pr checks gsd/v1.4-phase-01-open-source --repo nolvihq/nolvi --watch
   ```
 
   Wait for the required checks `facturx-conformance` and `api-tests`, then merge. With option B of item 2, run
@@ -145,8 +145,8 @@ passes. The repository is `assinscreedFC/nolvi`.
   least once (a context that never ran blocks every pull request).
 
   ```bash
-  gh api repos/assinscreedFC/nolvi/branches/main/protection/required_status_checks/contexts
-  gh api -X POST repos/assinscreedFC/nolvi/branches/main/protection/required_status_checks/contexts \
+  gh api repos/nolvihq/nolvi/branches/main/protection/required_status_checks/contexts
+  gh api -X POST repos/nolvihq/nolvi/branches/main/protection/required_status_checks/contexts \
     -f 'contexts[]=secret-scan' -f 'contexts[]=licenses'
   ```
 
@@ -158,10 +158,10 @@ passes. The repository is `assinscreedFC/nolvi`.
 
 - [ ] **6. Enable Discussions.**
   Why: the issue chooser, CONTRIBUTING.md and `docs/self-hosting.md` send questions to
-  `https://github.com/assinscreedFC/nolvi/discussions`.
+  `https://github.com/nolvihq/nolvi/discussions`.
 
   ```bash
-  gh repo edit assinscreedFC/nolvi --enable-discussions
+  gh repo edit nolvihq/nolvi --enable-discussions
   ```
 
   Then, in the web UI (Discussions > the pencil next to Categories), keep or create the categories Q&A, Ideas,
@@ -172,13 +172,13 @@ passes. The repository is `assinscreedFC/nolvi`.
   labels below are optional and help triage:
 
   ```bash
-  gh label list --repo assinscreedFC/nolvi
-  gh label create area:api --repo assinscreedFC/nolvi --color 1D76DB --description "NestJS API (apps/api)"
-  gh label create area:web --repo assinscreedFC/nolvi --color 5319E7 --description "Dashboard (apps/web)"
-  gh label create area:portal --repo assinscreedFC/nolvi --color 0E8A16 --description "Client portal (apps/portal)"
-  gh label create area:facturx --repo assinscreedFC/nolvi --color FBCA04 --description "Factur-X service (services/facturx)"
-  gh label create i18n --repo assinscreedFC/nolvi --color C5DEF5 --description "French and English catalogues"
-  gh label create needs-triage --repo assinscreedFC/nolvi --color D93F0B --description "Not reviewed by a maintainer yet"
+  gh label list --repo nolvihq/nolvi
+  gh label create area:api --repo nolvihq/nolvi --color 1D76DB --description "NestJS API (apps/api)"
+  gh label create area:web --repo nolvihq/nolvi --color 5319E7 --description "Dashboard (apps/web)"
+  gh label create area:portal --repo nolvihq/nolvi --color 0E8A16 --description "Client portal (apps/portal)"
+  gh label create area:facturx --repo nolvihq/nolvi --color FBCA04 --description "Factur-X service (services/facturx)"
+  gh label create i18n --repo nolvihq/nolvi --color C5DEF5 --description "French and English catalogues"
+  gh label create needs-triage --repo nolvihq/nolvi --color D93F0B --description "Not reviewed by a maintainer yet"
   ```
 
 - [ ] **8. Create the `cla-signatures` branch and prove the CLA check.**
@@ -193,7 +193,7 @@ passes. The repository is `assinscreedFC/nolvi`.
 
   Do not add a protection rule to `cla-signatures`. Then, from a second GitHub account: while the repository is
   private, invite that account as a read collaborator first
-  (`gh api -X PUT repos/assinscreedFC/nolvi/collaborators/<second-account> -f permission=pull`) and remove it
+  (`gh api -X PUT repos/nolvihq/nolvi/collaborators/<second-account> -f permission=pull`) and remove it
   after the test; if it still cannot fork, run this test right after item 17, before announcing the repository.
   Fork the repository, open a small pull request, check that the CLA comment appears, sign by commenting
   `I have read the Nolvi CLA v1 and I hereby sign it.`, and check that the check turns green and that
@@ -203,7 +203,7 @@ passes. The repository is `assinscreedFC/nolvi`.
   `CLA / cla` in the checks list; confirm the exact name in the list first):
 
   ```bash
-  gh api -X POST repos/assinscreedFC/nolvi/branches/main/protection/required_status_checks/contexts \
+  gh api -X POST repos/nolvihq/nolvi/branches/main/protection/required_status_checks/contexts \
     -f 'contexts[]=cla'
   ```
 
@@ -212,9 +212,9 @@ passes. The repository is `assinscreedFC/nolvi`.
   Alerts and security updates are repository settings:
 
   ```bash
-  gh api -X PUT repos/assinscreedFC/nolvi/vulnerability-alerts
-  gh api -X PUT repos/assinscreedFC/nolvi/automated-security-fixes
-  gh api repos/assinscreedFC/nolvi/automated-security-fixes
+  gh api -X PUT repos/nolvihq/nolvi/vulnerability-alerts
+  gh api -X PUT repos/nolvihq/nolvi/automated-security-fixes
+  gh api repos/nolvihq/nolvi/automated-security-fixes
   ```
 
   Review the first Dependabot pull requests: the configuration uses `versioning-strategy: increase` and
@@ -254,12 +254,12 @@ and is never moved or deleted.
      when a tag is above it, so this change lands before the tag.
   2. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [1.3.1] - <date>`, add a new empty `## [Unreleased]`
      above it, and update the links at the bottom:
-     `[Unreleased]: https://github.com/assinscreedFC/nolvi/compare/v1.3.1...HEAD` and
-     `[1.3.1]: https://github.com/assinscreedFC/nolvi/compare/v1.3...v1.3.1`.
+     `[Unreleased]: https://github.com/nolvihq/nolvi/compare/v1.3.1...HEAD` and
+     `[1.3.1]: https://github.com/nolvihq/nolvi/compare/v1.3...v1.3.1`.
   3. Regenerate the notices from the Factur-X image of this commit:
 
      ```bash
-     docker run --rm -i --entrypoint /app/.venv/bin/python ghcr.io/assinscreedfc/nolvi-facturx:1.3.1 -I - < scripts/python-licenses.py > python-licenses.json
+     docker run --rm -i --entrypoint /app/.venv/bin/python ghcr.io/nolvihq/nolvi-facturx:1.3.1 -I - < scripts/python-licenses.py > python-licenses.json
      node scripts/licenses-audit.mjs write --python-json python-licenses.json
      rm python-licenses.json
      ```
@@ -279,11 +279,11 @@ and is never moved or deleted.
 - [ ] **13. Open the publication gate and push the tag.**
 
   ```bash
-  gh variable set NOLVI_RELEASE_PUBLISH --repo assinscreedFC/nolvi --body true
+  gh variable set NOLVI_RELEASE_PUBLISH --repo nolvihq/nolvi --body true
   git fetch origin
   git tag -a v1.3.1 origin/main -m "Nolvi 1.3.1"
   git push origin v1.3.1
-  gh run watch --repo assinscreedFC/nolvi
+  gh run watch --repo nolvihq/nolvi
   ```
 
   Push only this tag by name. The `publish` job builds, smoke-tests and pushes the images, then creates the draft.
@@ -292,8 +292,8 @@ and is never moved or deleted.
   Right after the run, whether it passed or not, remove the variable so the gate is closed again:
 
   ```bash
-  gh variable delete NOLVI_RELEASE_PUBLISH --repo assinscreedFC/nolvi
-  gh variable list --repo assinscreedFC/nolvi
+  gh variable delete NOLVI_RELEASE_PUBLISH --repo nolvihq/nolvi
+  gh variable list --repo nolvihq/nolvi
   ```
 
 - [ ] **15. Review the draft and the packages.**
@@ -301,23 +301,23 @@ and is never moved or deleted.
   `.env.example`, `Caddyfile`):
 
   ```bash
-  gh release view v1.3.1 --repo assinscreedFC/nolvi
+  gh release view v1.3.1 --repo nolvihq/nolvi
   ```
 
   GHCR packages are private on first push. For each of `nolvi-api`, `nolvi-web`, `nolvi-portal` and
   `nolvi-facturx`: open the package from your GitHub profile (Packages), Package settings > Change visibility >
-  Public, and Connect repository > `assinscreedFC/nolvi` (the images carry no
+  Public, and Connect repository > `nolvihq/nolvi` (the images carry no
   `org.opencontainers.image.source` label yet, so the link is not automatic). Then check an anonymous pull works:
 
   ```bash
   docker logout ghcr.io
-  docker pull ghcr.io/assinscreedfc/nolvi-api:1.3.1
+  docker pull ghcr.io/nolvihq/nolvi-api:1.3.1
   ```
 
 - [ ] **16. Publish the release.**
 
   ```bash
-  gh release edit v1.3.1 --repo assinscreedFC/nolvi --draft=false
+  gh release edit v1.3.1 --repo nolvihq/nolvi --draft=false
   ```
 
   Then, in a pull request: remove the README sentence that says release images are not published yet (section
@@ -333,7 +333,7 @@ become public, including the pull request refs that a plain clone does not fetch
   Prerequisites: items 1 to 16 done, `gitleaks` 8.30 or later installed.
 
   ```bash
-  git clone https://github.com/assinscreedFC/nolvi.git nolvi-final-scan
+  git clone https://github.com/nolvihq/nolvi.git nolvi-final-scan
   cd nolvi-final-scan
   git fetch origin '+refs/heads/*:refs/remotes/origin/*' '+refs/pull/*:refs/remotes/pull/*' '+refs/tags/*:refs/tags/*'
   gitleaks git --log-opts="--all" --redact --no-banner --config .gitleaks.toml .
@@ -346,12 +346,12 @@ become public, including the pull request refs that a plain clone does not fetch
   the settings that exist only for public repositories:
 
   ```bash
-  gh repo edit assinscreedFC/nolvi --visibility public --accept-visibility-change-consequences
-  gh api -X PUT repos/assinscreedFC/nolvi/private-vulnerability-reporting
-  gh api -X PATCH repos/assinscreedFC/nolvi \
+  gh repo edit nolvihq/nolvi --visibility public --accept-visibility-change-consequences
+  gh api -X PUT repos/nolvihq/nolvi/private-vulnerability-reporting
+  gh api -X PATCH repos/nolvihq/nolvi \
     -f 'security_and_analysis[secret_scanning][status]=enabled' \
     -f 'security_and_analysis[secret_scanning_push_protection][status]=enabled'
-  gh api repos/assinscreedFC/nolvi --jq '{visibility, security_and_analysis}'
+  gh api repos/nolvihq/nolvi --jq '{visibility, security_and_analysis}'
   ```
 
   `SECURITY.md` asks reporters to use private vulnerability reporting, so run the second command right after

@@ -34,7 +34,7 @@ The project was called Kessel up to 1.3.0. The old names are not read any more, 
 | `KESSEL_AI_MODEL` | `NOLVI_AI_MODEL` | The model is empty, so AI generation is unavailable |
 | `KESSEL_IMAGE_TAG` | `NOLVI_IMAGE_TAG` | `docker-compose.release.yml` pulls `latest` instead of your pinned version |
 | `KESSEL_IMAGE_PREFIX` | `NOLVI_IMAGE_PREFIX` | The release scripts use the default prefix |
-| `ghcr.io/assinscreedfc/kessel-*` | `ghcr.io/assinscreedfc/nolvi-*` | The `kessel-*` images get no new version |
+| `ghcr.io/assinscreedfc/kessel-*` | `ghcr.io/nolvihq/nolvi-*` | The `kessel-*` images get no new version |
 | `X-Kessel-Event`, `X-Kessel-Timestamp`, `X-Kessel-Signature` | `X-Nolvi-Event`, `X-Nolvi-Timestamp`, `X-Nolvi-Signature` | Your webhook receivers no longer find the signature: update them before the upgrade |
 | MCP scopes `kessel:read`, `kessel:write` | `nolvi:read`, `nolvi:write` | Assistants connected through OAuth must connect again. API keys keep working |
 | Language cookie and storage key `kessel_lang` | `nolvi_lang` | Each user picks the language again once (the browser language applies meanwhile) |
@@ -111,7 +111,7 @@ Behaviour changes to know about:
 
 The client portal now has its own service and its own origin:
 
-- The compose files have a `portal` service (the portal front end served by nginx, internal network only). `caddy` depends on it. A source install builds it with `$COMPOSE up -d --build`; a release install pulls `ghcr.io/assinscreedfc/nolvi-portal`.
+- The compose files have a `portal` service (the portal front end served by nginx, internal network only). `caddy` depends on it. A source install builds it with `$COMPOSE up -d --build`; a release install pulls `ghcr.io/nolvihq/nolvi-portal`.
 - The bundled `Caddyfile` has a second site, `:5174`, that serves the portal and sends only `/portal/*` to the API. If you maintain your own `Caddyfile`, add this site. In production, replace `:5174` with the portal domain and set `PORTAL_APP_URL` to it: magic links are built from `PORTAL_APP_URL` and must land on this site.
 - Caddy publishes three host ports, configurable in `.env`: `CADDY_HTTP_PORT` (default 80), `CADDY_HTTPS_PORT` (default 443) and `CADDY_PORTAL_PORT` (default 5174). Change them only if a port is taken, and update `BETTER_AUTH_URL`, `APP_ORIGIN` and `PORTAL_APP_URL` accordingly.
 - Release installs use `docker-compose.release.yml` with `NOLVI_IMAGE_TAG` (default `latest`) to choose the version: see [docs/self-hosting.md](docs/self-hosting.md#update).

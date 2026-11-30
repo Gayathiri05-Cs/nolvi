@@ -24,7 +24,7 @@ Prerequisites:
 Clone the repository, then run the single setup command:
 
 ```bash
-git clone https://github.com/assinscreedFC/nolvi.git
+git clone https://github.com/nolvihq/nolvi.git
 cd nolvi
 corepack enable
 pnpm dev:setup
@@ -130,7 +130,7 @@ image.
 Fork the repository on GitHub and clone your fork. Add the main repository as `upstream` to keep `main` up to date:
 
 ```bash
-git remote add upstream https://github.com/assinscreedFC/nolvi.git
+git remote add upstream https://github.com/nolvihq/nolvi.git
 git fetch upstream
 ```
 
@@ -189,5 +189,5 @@ node scripts/licenses-audit.mjs write
 
 ## Questions
 
-Ask in [GitHub Discussions](https://github.com/assinscreedFC/nolvi/discussions), or open a
-[GitHub issue](https://github.com/assinscreedFC/nolvi/issues) for a bug or a concrete feature request.
+Ask in [GitHub Discussions](https://github.com/nolvihq/nolvi/discussions), or open a
+[GitHub issue](https://github.com/nolvihq/nolvi/issues) for a bug or a concrete feature request.

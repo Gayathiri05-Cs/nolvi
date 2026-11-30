@@ -82,8 +82,8 @@ it. The product features are those of 1.3.0.
   under an open source licence. See `UPGRADE.md`, section "Redis service removed".
 
 ### Changed
-- The project is renamed from Kessel to Nolvi: repository `assinscreedFC/nolvi`, workspace packages `@nolvi/*`,
-  release images `ghcr.io/assinscreedfc/nolvi-*`, variables `NOLVI_*`, webhook headers `X-Nolvi-*` and MCP
+- The project is renamed from Kessel to Nolvi: repository `nolvihq/nolvi`, workspace packages `@nolvi/*`,
+  release images `ghcr.io/nolvihq/nolvi-*`, variables `NOLVI_*`, webhook headers `X-Nolvi-*` and MCP
   scopes `nolvi:read` and `nolvi:write`. The old names are not accepted any more: see `UPGRADE.md`, section
   "Renamed from Kessel to Nolvi".
 - The dashboard image builds on Node 22 with a pinned nginx, and accepts the Stripe publishable key as a build
@@ -236,10 +236,10 @@ and tested.
 - Multi-tenant foundation (Better Auth organizations, row-level `orgId` scoping at
   the ORM, RBAC, cross-org negative tests).
 
-[Unreleased]: https://github.com/assinscreedFC/nolvi/compare/v1.3.2...HEAD
-[1.3.2]: https://github.com/assinscreedFC/nolvi/compare/v1.3.1...v1.3.2
-[1.3.1]: https://github.com/assinscreedFC/nolvi/compare/v1.3...v1.3.1
-[1.3.0]: https://github.com/assinscreedFC/nolvi/compare/v1.2...v1.3
-[1.2.0]: https://github.com/assinscreedFC/nolvi/compare/v1.1...v1.2
-[1.1.0]: https://github.com/assinscreedFC/nolvi/compare/v1.0...v1.1
-[1.0.0]: https://github.com/assinscreedFC/nolvi/releases/tag/v1.0
+[Unreleased]: https://github.com/nolvihq/nolvi/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/nolvihq/nolvi/compare/v1.3.1...v1.3.2
+[1.3.1]: https://github.com/nolvihq/nolvi/compare/v1.3...v1.3.1
+[1.3.0]: https://github.com/nolvihq/nolvi/compare/v1.2...v1.3
+[1.2.0]: https://github.com/nolvihq/nolvi/compare/v1.1...v1.2
+[1.1.0]: https://github.com/nolvihq/nolvi/compare/v1.0...v1.1
+[1.0.0]: https://github.com/nolvihq/nolvi/releases/tag/v1.0

@@ -9,7 +9,7 @@ body:
 
         Search the existing issues first, your problem may already be reported.
         If you found a security vulnerability, do not open an issue: follow
-        [SECURITY.md](https://github.com/assinscreedFC/nolvi/blob/main/SECURITY.md)
+        [SECURITY.md](https://github.com/nolvihq/nolvi/blob/main/SECURITY.md)
         and report it privately.
   - type: input
     id: version

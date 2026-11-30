@@ -111,7 +111,7 @@ describe("README.md : structure, statut honnête et liens (OSS-05, D-08)", () =>
       "SECURITY.md",
       "THIRD_PARTY_NOTICES",
       "LICENSE",
-      "https://github.com/assinscreedFC/nolvi/discussions",
+      "https://github.com/nolvihq/nolvi/discussions",
     ]) {
       expect(readme, link).toContain(link);
     }
