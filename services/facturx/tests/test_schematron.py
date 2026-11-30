@@ -9,6 +9,7 @@ blocks `embed_facturx` before any PDF is produced.
 from __future__ import annotations
 
 import socket
+import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
@@ -109,3 +110,44 @@ def test_unknown_check_option_is_rejected(make_payload: Any) -> None:
 
     with pytest.raises(ValueError, match="fr-chorus"):
         xml_check_schematron(xml, check_option="fr-chorus")
+
+
+def test_saxon_failure_is_reported_as_schematron_error(make_payload: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken_saxon(*_args: Any) -> str:
+        raise RuntimeError("stylesheet failed to compile")
+
+    monkeypatch.setattr(schematron, "_run_saxon", broken_saxon)
+    xml = build_cii_xml(InvoicePayload(**make_payload("normal_mono")))
+
+    with pytest.raises(SchematronError, match="could not be evaluated: RuntimeError: stylesheet failed to compile"):
+        xml_check_schematron(xml)
+
+
+def test_saxon_that_does_not_answer_times_out(make_payload: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    def slow_saxon(*_args: Any) -> str:
+        time.sleep(1)
+        return ""
+
+    monkeypatch.setattr(schematron, "_run_saxon", slow_saxon)
+    monkeypatch.setattr(schematron, "SCHEMATRON_TIMEOUT_SECONDS", 0.1)
+    xml = build_cii_xml(InvoicePayload(**make_payload("normal_mono")))
+
+    with pytest.raises(SchematronError, match="did not answer"):
+        xml_check_schematron(xml)
+
+
+@pytest.mark.parametrize(
+    "report",
+    [
+        "<foo/>",
+        f'<svrl:schematron-output xmlns:svrl="{schematron.SVRL_NAMESPACE}"/>',
+    ],
+)
+def test_report_in_which_no_rule_fired_fails_closed(report: str) -> None:
+    with pytest.raises(SchematronError, match="no rule fired"):
+        schematron._failed_rules(report, "base")
+
+
+def test_xml_with_a_doctype_is_rejected() -> None:
+    with pytest.raises(ValueError, match="DOCTYPE"):
+        xml_check_schematron('<!DOCTYPE x [<!ENTITY a "b">]><x>&a;</x>')
