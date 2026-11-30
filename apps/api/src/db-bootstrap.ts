@@ -39,6 +39,10 @@ export const BETTER_AUTH_TABLES = [
   "oauthAccessToken",
   "oauthRefreshToken",
   "oauthConsent",
+  // Better Auth 1.7 (oauth-provider) : tables ajoutées par sa migration, jamais décrites dans le schéma v1.2.
+  "oauthResource",
+  "oauthClientResource",
+  "oauthClientAssertion",
 ];
 
 const BASELINE_SCHEMA_PATH = "prisma/baseline/v1.2.schema.prisma";

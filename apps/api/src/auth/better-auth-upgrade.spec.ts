@@ -96,6 +96,15 @@ describe("mise à niveau Better Auth 1.6.18 vers 1.7 sur une base existante", ()
   beforeAll(async () => {
     // Le secret du fixture chiffre la clé jwks : une autre valeur rendrait la clé illisible (comme une rotation du secret).
     app = await bootTestApp({ env: { BETTER_AUTH_SECRET: fixture.secret }, legacyDatabase: seedLegacyDatabase });
+    // Acceptation des textes en vigueur : sans elle, le TermsGuard refuse le consentement (comportement indépendant de la montée).
+    const { resolveInstanceConfig } = await import("@nolvi/shared");
+    const { terms, privacy } = resolveInstanceConfig(process.env).legalVersions;
+    await app.basePrisma.$executeRawUnsafe(
+      `INSERT INTO "LegalAcceptance" (id, "userId", document, version) VALUES (gen_random_uuid()::text, $1, 'TERMS', $2), (gen_random_uuid()::text, $1, 'PRIVACY', $3)`,
+      fixture.userId,
+      terms,
+      privacy,
+    );
     // Ce que le consentement d'origine avait créé côté Nolvi (table Prisma, hors Better Auth).
     await app.basePrisma.mcpConnection.create({
       data: { orgId: fixture.orgId, userId: fixture.userId, clientId: fixture.clientId, clientName: "Claude", readOnly: false },
