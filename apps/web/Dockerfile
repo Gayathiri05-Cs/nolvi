@@ -3,8 +3,8 @@
 # `dist/` avec repli SPA. Servi derrière Caddy (reverse-proxy /).
 
 # ---- Stage build ----
-# Node 22 : Node 20 n'est plus maintenu depuis le 2026-04-30 (D-15).
-FROM node:22-alpine AS build
+# Node 24 (LTS) : Node 20 n'est plus maintenu depuis le 2026-04-30 (D-15).
+FROM node:24-alpine AS build
 WORKDIR /app
 RUN corepack enable
 

@@ -54,6 +54,10 @@ API keys start with `nolvi_live_` instead of `ksl_live_`, the prefix kept from t
 version is refused by the public API (`/api/v1`) and by the MCP server. Create a new key in Settings > API & webhooks,
 update the integrations and assistants that use it, then revoke the old one.
 
+## Node 24 images
+
+The API image is now based on `node:24-slim`, and the web and portal images build on `node:24-alpine` (instead of Node 22). Node 24 is the current long-term support line. Rebuild the images: `docker compose build`, or pull the new release images. Installing from source still works with Node 22 or later.
+
 ## Redis service removed
 
 The compose files no longer start Redis: no Nolvi code read it. Remove `REDIS_URL` from `.env` if you like (it is not read). The `redis` container of an existing install keeps running until you remove it (it holds no Nolvi data):

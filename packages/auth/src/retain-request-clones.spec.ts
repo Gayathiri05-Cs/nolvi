@@ -13,6 +13,11 @@ import { retainRequestClones } from "./retain-request-clones";
 setFlagsFromString("--expose-gc");
 const gc = runInNewContext("gc") as () => void;
 
+// Les images tournent sur Node 24 (undici 7), mais une installation depuis les sources accepte encore Node 22
+// (undici 6) : le plugin reste, et la reproduction du défaut ne s'affirme que là où il existe.
+const UNDICI_MAJOR = Number(process.versions.undici?.split(".")[0] ?? 0);
+const HAS_CLONE_DEFECT = UNDICI_MAJOR > 0 && UNDICI_MAJOR < 7;
+
 const SECRET = "retain-request-clones-spec-secret-0123456789";
 const BASE_URL = "http://localhost:3000";
 const EXPECTED_STATUS = 200;
@@ -73,7 +78,7 @@ describe("retainRequestClones", () => {
   afterEach(() => vi.restoreAllMocks());
 
   // À supprimer avec le plugin : ce cas affirme le défaut d'undici, il n'a plus de raison d'être quand undici est corrigé.
-  it("sans le plugin : le GC d'un clone jeté casse l'inscription (le défaut est bien reproduit)", async () => {
+  it.runIf(HAS_CLONE_DEFECT)("sans le plugin : le GC d'un clone jeté casse l'inscription (le défaut est bien reproduit)", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const sentTo: string[] = [];
     const auth = buildAuth([forceMajorGc], sentTo);
