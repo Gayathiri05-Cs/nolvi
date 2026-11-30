@@ -561,14 +561,14 @@ wheels = [
 
 [[package]]
 name = "saxonche"
-version = "13.0.0"
+version = "13.1.1"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/12/1d/6a555839ea469cb5b33907ab5cd4544cda9e7d57b210374f3a48a19be608/saxonche-13.0.0-cp312-cp312-macosx_10_11_x86_64.whl", hash = "sha256:256e03c865b04dacbdb5385f86c0e71759671ff7ad59ef39c56f8862b4fc5a46", size = 41566011, upload-time = "2026-05-29T15:09:59.83Z" },
-    { url = "https://files.pythonhosted.org/packages/f9/37/b6767148a0e3ad54c71ecfdae09f9e602680877de1e5c382c619a2b6e253/saxonche-13.0.0-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:c5189518d3a25588147a667a8c2e605fcc879a69a7f7d7567a3940ffffa9a05e", size = 40404305, upload-time = "2026-05-29T15:05:26.644Z" },
-    { url = "https://files.pythonhosted.org/packages/51/d3/4d563d0de45d9b49765ddaff3866119ca76e754e35c8c62ccaa7a179ee1f/saxonche-13.0.0-cp312-cp312-manylinux_2_24_aarch64.whl", hash = "sha256:b3cc0862a67ebb863eebdcc2ed4b75e97d48114b798eca9149213758942ee122", size = 41733936, upload-time = "2026-05-29T15:07:45.711Z" },
-    { url = "https://files.pythonhosted.org/packages/f9/2d/98d05807c21e65e5a569052ae0a7fbcd465c6f1ac4fbfdd29bbff537ea9f/saxonche-13.0.0-cp312-cp312-manylinux_2_24_x86_64.whl", hash = "sha256:d190a1021636c11a85a410cf62cc7f8fd78cb1a756dabaa12d5a1e03bc236a3d", size = 42421163, upload-time = "2026-05-29T15:02:45.469Z" },
-    { url = "https://files.pythonhosted.org/packages/b4/3e/2414668f6e2db4a939935cda5125a33156db211f2cf941aba19196f2faf5/saxonche-13.0.0-cp312-cp312-win_amd64.whl", hash = "sha256:d05ca490ca090613c9d9fd1b3364c1c07e969825bfaf9ea26472329e7806c745", size = 40467874, upload-time = "2026-06-10T12:33:37.49Z" },
+    { url = "https://files.pythonhosted.org/packages/a0/4b/52e294cffb134617bc95c9369255aab60f34a05dc938cdd16028350e25b7/saxonche-13.1.1-cp312-cp312-macosx_10_11_x86_64.whl", hash = "sha256:28823e2c6476c35840077867b92e1e54f57b737077269163d695363252f8ac9e", size = 39297310, upload-time = "2026-10-27T13:34:47.16Z" },
+    { url = "https://files.pythonhosted.org/packages/a9/8d/5fea8139e4fee963247228718ca6adbdfabbc5e9172add78a15b8349f941/saxonche-13.1.1-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:efbe6ed2b2594d1d914626bcc4f0515b5daa80b26484794c3a5b036524c1d146", size = 37531929, upload-time = "2026-10-27T13:34:59.23Z" },
+    { url = "https://files.pythonhosted.org/packages/ec/9b/31ed80c20590d15fdb776a12263227bad7014e2ae8b8821e3af68ff6b627/saxonche-13.1.1-cp312-cp312-manylinux_2_24_aarch64.whl", hash = "sha256:879f7b36eb5cc49f82a1a38b9f75eb5c87d68234b9ea3fd85d29e8c9d3933a4a", size = 38232434, upload-time = "2026-10-27T13:35:10.917Z" },
+    { url = "https://files.pythonhosted.org/packages/0b/11/b8381fb49860fc984b3b246bfe3c8b35d3dcc29e201a645bf0f611a85e54/saxonche-13.1.1-cp312-cp312-manylinux_2_24_x86_64.whl", hash = "sha256:c70f4acbea5207662ccf3503c44bc9794203ac73a5d1e59a767049dab96f7310", size = 39014230, upload-time = "2026-10-27T13:35:22.565Z" },
+    { url = "https://files.pythonhosted.org/packages/a7/6a/a8147cdd83e13cbd12a8d30231331c32d207a0c05ce58294414d8d596486/saxonche-13.1.1-cp312-cp312-win_amd64.whl", hash = "sha256:c4d6d9d577be6a769ff1a1ea184de9a29ff5859df1c4fa7f9974c9731634d991", size = 37067291, upload-time = "2026-10-27T13:35:34.247Z" },
 ]
 
 [[package]]
