@@ -15,7 +15,7 @@ describe("suppression du dernier compte d'une instance fermée : réarmement du 
   let logSpy: ReturnType<typeof vi.spyOn>;
 
   const installCodeLines = (): string[] =>
-    logSpy.mock.calls.map((args) => String(args[0])).filter((line) => line.includes("Code d'installation :"));
+    logSpy.mock.calls.map((args: unknown[]) => String(args[0])).filter((line: string) => line.includes("Code d'installation :"));
   const signupWithCode = (email: string, installCode: string) =>
     fetch(`${app.baseUrl}${SIGNUP}`, {
       method: "POST",

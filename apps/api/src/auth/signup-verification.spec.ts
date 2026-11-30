@@ -158,7 +158,7 @@ describe("signup avec SMTP : vérification de l'email", () => {
   });
 
   it("(g) aucun journal ne contient un jeton ni une adresse", () => {
-    const logged = spies.flatMap((s) => s.mock.calls.map((args) => args.map(String).join(" ")));
+    const logged = spies.flatMap((s) => s.mock.calls.map((args: unknown[]) => args.map(String).join(" ")));
 
     for (const line of logged) {
       expect(line).not.toMatch(/token=/);

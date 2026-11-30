@@ -149,7 +149,7 @@ describe("boot réel avec les valeurs vides de .env.example", () => {
   });
 
   it("émet exactement un avertissement PAYMENT_LINK_SECRET absent", () => {
-    const matching = warn.mock.calls.filter((call) => String(call[0]).includes("PAYMENT_LINK_SECRET absent"));
+    const matching = warn.mock.calls.filter((call: unknown[]) => String(call[0]).includes("PAYMENT_LINK_SECRET absent"));
     expect(matching).toHaveLength(1);
   });
 });

@@ -65,7 +65,7 @@ describe("signup mode ouvert : acceptation des textes", () => {
   });
 
   it("(g) ne génère ni n'écrit aucun code d'installation en mode ouvert", () => {
-    const lines = logSpy.mock.calls.map((args) => String(args[0])).filter((l) => l.includes("Code d'installation"));
+    const lines = logSpy.mock.calls.map((args: unknown[]) => String(args[0])).filter((l: string) => l.includes("Code d'installation"));
 
     expect(lines).toHaveLength(0);
   });

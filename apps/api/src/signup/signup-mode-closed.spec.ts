@@ -54,7 +54,7 @@ describe("signup mode fermé : code d'installation du premier compte", () => {
   });
 
   it("(a) écrit une seule ligne de journal avec le code d'installation au démarrage", () => {
-    const lines = logSpy.mock.calls.map((args) => String(args[0])).filter((l) => l.includes("Code d'installation :"));
+    const lines = logSpy.mock.calls.map((args: unknown[]) => String(args[0])).filter((l: string) => l.includes("Code d'installation :"));
 
     expect(lines).toHaveLength(1);
     expect(lines[0]).toContain("Nolvi : aucun compte n'existe.");
