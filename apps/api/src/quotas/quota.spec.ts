@@ -179,6 +179,15 @@ describe("e2e quotas IA et PDF (ONB-03 : bornes, atomicité, release, isolation 
     expect((await usageOf(t)).ai).toEqual({ used: 3, limit: null });
   });
 
+  it("quota explicite en mode fermé : appliqué comme en mode ouvert, la limite refuse avec 429", async () => {
+    const t = await freshTenant("quota-closed-explicit");
+    setQuotas({ mode: "closed", ai: "1" });
+    expect((await generate(t)).status).toBe(201);
+    const refused = await generate(t);
+    expect(refused.status).toBe(429);
+    expect((await refused.json()) as QuotaExceededBody).toMatchObject({ code: "QUOTA_EXCEEDED", kind: "AI", used: 1, limit: 1 });
+  });
+
   it("générateur en échec : l'erreur est propagée et l'unité de quota est rendue", async () => {
     const t = await freshTenant("quota-release");
     setQuotas({ ai: "5" });
