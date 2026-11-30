@@ -22,6 +22,8 @@ describe("avertissement de repli PAYMENT_LINK_SECRET", () => {
 
   async function loadService() {
     vi.stubEnv("DATABASE_URL", "postgresql://unused:unused@localhost:5432/unused");
+    // Le plugin OAuth de @nolvi/auth construit une URL depuis BETTER_AUTH_URL à l'initialisation.
+    vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000");
     return (await import("./invoice-pay.service")).InvoicePayService;
   }
 
