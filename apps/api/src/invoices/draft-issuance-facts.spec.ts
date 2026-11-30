@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { isDueDateRequired } from "./draft-issuance-facts";
+
+// @nolvi/db lit DATABASE_URL à l'import (transitif) : URL factice, jamais utilisée pour se connecter. Avant Vitest 4,
+// la spec héritait de la variable posée par une spec précédente du même processus.
+vi.hoisted(() => {
+  process.env.DATABASE_URL ??= "postgresql://unused:unused@127.0.0.1:1/unused";
+});
 
 // Exemptions de l'échéance obligatoire (D-16) : fonction pure, aucune base.
 
