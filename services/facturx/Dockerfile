@@ -4,7 +4,7 @@
 # on the dev host:
 #   - WeasyPrint system libs (pango/cairo/gdk-pixbuf) for the base PDF/A-3b
 #   - Ghostscript             the OQ-1 fallback base engine (-dPDFA=3)
-#   - default-jre-headless    runtime for saxonche (schematron) + veraPDF
+#   - Eclipse Temurin 17 JRE  runtime for saxonche (schematron) + veraPDF
 #   - veraPDF CLI             the real `verapdf -f 3b` gate (FX-01)
 #
 # CMD runs uvicorn; the CI/test entrypoint is `uv run pytest`.

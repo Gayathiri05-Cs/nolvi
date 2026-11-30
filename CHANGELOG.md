@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-01
+
+Pre-launch release: wording fixes and load protection.
+
+### Added
+- `PDF_MAX_CONCURRENCY` (default 2) limits the PDFs rendered at the same time (proposals and invoices); the others
+  wait their turn instead of exhausting the memory of the container.
+
+- `DEMO_ACCOUNT_EMAIL` and `DEMO_ACCOUNT_PASSWORD` (empty by default) show a demo account box on the sign-in page of a
+  public demo instance. Runtime setting, no rebuild: the release images stay generic.
+
+### Changed
+- The monthly quotas `QUOTA_AI_PER_MONTH` and `QUOTA_PDF_PER_MONTH` are documented as applying in closed mode too when
+  set explicitly (an end-to-end test now covers it). Unset values keep their behaviour.
+- `generate_proposal_draft` declares `openWorldHint: true` in the MCP tool annotations: it calls the AI provider of the
+  organisation.
+
+### Fixed
+- The signature of a proposal is described as what it is: a simple electronic signature (eIDAS SES) sealed by the
+  server, with the server clock. It is not a PAdES baseline signature and carries no qualified timestamp. The public
+  proposal page, the README and the configuration templates no longer say "PAdES" or "time-stamped".
+
 ## [1.3.2] - 2026-11-30
 
 Maintenance release: dependency upgrades and fixes. Read `UPGRADE.md` before upgrading: API keys created before
@@ -60,8 +82,8 @@ it. The product features are those of 1.3.0.
   under an open source licence. See `UPGRADE.md`, section "Redis service removed".
 
 ### Changed
-- The project is renamed from Kessel to Nolvi: repository `assinscreedFC/nolvi`, workspace packages `@nolvi/*`,
-  release images `ghcr.io/assinscreedfc/nolvi-*`, variables `NOLVI_*`, webhook headers `X-Nolvi-*` and MCP
+- The project is renamed from Kessel to Nolvi: repository `nolvihq/nolvi`, workspace packages `@nolvi/*`,
+  release images `ghcr.io/nolvihq/nolvi-*`, variables `NOLVI_*`, webhook headers `X-Nolvi-*` and MCP
   scopes `nolvi:read` and `nolvi:write`. The old names are not accepted any more: see `UPGRADE.md`, section
   "Renamed from Kessel to Nolvi".
 - The dashboard image builds on Node 22 with a pinned nginx, and accepts the Stripe publishable key as a build
@@ -214,10 +236,11 @@ and tested.
 - Multi-tenant foundation (Better Auth organizations, row-level `orgId` scoping at
   the ORM, RBAC, cross-org negative tests).
 
-[Unreleased]: https://github.com/assinscreedFC/nolvi/compare/v1.3.2...HEAD
-[1.3.2]: https://github.com/assinscreedFC/nolvi/compare/v1.3.1...v1.3.2
-[1.3.1]: https://github.com/assinscreedFC/nolvi/compare/v1.3...v1.3.1
-[1.3.0]: https://github.com/assinscreedFC/nolvi/compare/v1.2...v1.3
-[1.2.0]: https://github.com/assinscreedFC/nolvi/compare/v1.1...v1.2
-[1.1.0]: https://github.com/assinscreedFC/nolvi/compare/v1.0...v1.1
-[1.0.0]: https://github.com/assinscreedFC/nolvi/releases/tag/v1.0
+[Unreleased]: https://github.com/nolvihq/nolvi/compare/v1.3.3...HEAD
+[1.3.3]: https://github.com/nolvihq/nolvi/compare/v1.3.2...v1.3.3
+[1.3.2]: https://github.com/nolvihq/nolvi/compare/v1.3.1...v1.3.2
+[1.3.1]: https://github.com/nolvihq/nolvi/compare/v1.3...v1.3.1
+[1.3.0]: https://github.com/nolvihq/nolvi/compare/v1.2...v1.3
+[1.2.0]: https://github.com/nolvihq/nolvi/compare/v1.1...v1.2
+[1.1.0]: https://github.com/nolvihq/nolvi/compare/v1.0...v1.1
+[1.0.0]: https://github.com/nolvihq/nolvi/releases/tag/v1.0

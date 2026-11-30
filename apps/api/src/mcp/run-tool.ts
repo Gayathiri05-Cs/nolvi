@@ -188,3 +188,6 @@ export const WRITE_TOOL_ANNOTATIONS = {
   idempotentHint: false,
   openWorldHint: false,
 } as const;
+
+// generate_proposal_draft appelle le fournisseur IA de l'organisation : seul outil qui sort du monde fermé de Nolvi.
+export const GENERATE_TOOL_ANNOTATIONS = { ...WRITE_TOOL_ANNOTATIONS, openWorldHint: true } as const;

@@ -67,7 +67,7 @@ fi
 echo
 log "tag ${tag}, version ${version}, commit ${sha}"
 docker image ls --format '{{.Repository}}:{{.Tag}} {{.ID}} {{.Size}}' \
-  | grep -F "${NOLVI_IMAGE_PREFIX:-ghcr.io/assinscreedfc/nolvi-}" \
+  | grep -F "${NOLVI_IMAGE_PREFIX:-ghcr.io/nolvihq/nolvi-}" \
   | grep -F -e ":${version} " -e ":latest " || true
 if [ -n "$smoke_line" ]; then
   echo "$smoke_line"

@@ -1,10 +1,11 @@
-import { Injectable, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
+import { Injectable, OnModuleDestroy, OnModuleInit, ServiceUnavailableException } from "@nestjs/common";
 import puppeteer, { type Browser } from "puppeteer";
 import { generateHTML } from "@tiptap/html";
 import { PROPOSAL_EXTENSIONS } from "@nolvi/shared";
 import type { QuoteLineDto, VatTotalsDto } from "@nolvi/shared";
 import { wrapTemplate, type PdfTemplateLine } from "./pdf-template";
 import { pdfFormatters, type PdfLocale } from "./pdf.i18n";
+import { RenderLimiter, RenderQueueFullError, resolvePdfMaxConcurrency } from "./render-limiter";
 
 // PdfService — rend une proposition en PDF FIDÈLE à l'éditeur (PROP-07).
 //
@@ -14,6 +15,9 @@ import { pdfFormatters, type PdfLocale } from "./pdf.i18n";
 //
 // PERF (Pitfall 3 / T-3-pdf-dos) : UNE instance Browser réutilisée (OnModuleInit/Destroy) — pas de
 // launch() par requête (~300ms). Chaque rendu ouvre/ferme une page (page.close() en finally).
+//
+// CHARGE : au plus PDF_MAX_CONCURRENCY rendus simultanés (défaut 2, RenderLimiter) ; les autres attendent leur tour.
+// Chaque page Chromium pèse plusieurs dizaines de Mo : sans borne, une rafale sature la mémoire du conteneur.
 //
 // SÉCURITÉ : args --no-sandbox/--disable-setuid-sandbox (requis en conteneur, T-3-pdf-sandbox) ;
 // executablePath via PUPPETEER_EXECUTABLE_PATH en Docker (Chromium apt), sinon Chromium bundlé en dev.
@@ -39,6 +43,7 @@ export interface RenderProposalInput {
 @Injectable()
 export class PdfService implements OnModuleInit, OnModuleDestroy {
   private browser: Browser | undefined;
+  private readonly limiter = new RenderLimiter(resolvePdfMaxConcurrency(process.env.PDF_MAX_CONCURRENCY));
 
   async onModuleInit(): Promise<void> {
     // En Docker : Chromium système (apt). En dev hôte : undefined -> Chromium téléchargé par Puppeteer.
@@ -94,14 +99,27 @@ export class PdfService implements OnModuleInit, OnModuleDestroy {
     if (!this.browser) {
       throw new Error("PdfService: browser non initialisé (onModuleInit non appelé).");
     }
-    const page = await this.browser.newPage();
+    const browser = this.browser;
     try {
-      // HTML autonome inline (CSS inline, aucune ressource réseau) -> "load" suffit (Pitfall 3).
-      await page.setContent(html, { waitUntil: "load" });
-      const pdf = await page.pdf({ format: "A4", printBackground: true });
-      return Buffer.from(pdf);
-    } finally {
-      await page.close();
+      return await this.limiter.run(async () => {
+        const page = await browser.newPage();
+        try {
+          // HTML autonome inline (CSS inline, aucune ressource réseau) -> "load" suffit (Pitfall 3).
+          await page.setContent(html, { waitUntil: "load" });
+          const pdf = await page.pdf({ format: "A4", printBackground: true });
+          return Buffer.from(pdf);
+        } finally {
+          await page.close();
+        }
+      });
+    } catch (err) {
+      if (err instanceof RenderQueueFullError) {
+        throw new ServiceUnavailableException({
+          code: "PDF_RENDER_BUSY",
+          message: "Too many PDF renders in progress, retry shortly.",
+        });
+      }
+      throw err;
     }
   }
 }

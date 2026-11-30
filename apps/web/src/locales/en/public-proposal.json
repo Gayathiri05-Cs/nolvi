@@ -18,7 +18,7 @@
     "consent": "I have read the proposal and I consent to signing it electronically.",
     "submit": "Sign the proposal",
     "in_progress": "Signing…",
-    "proof_note": "Time-stamped electronic signature, kept as proof.",
+    "proof_note": "Simple electronic signature, sealed by the server and kept as proof.",
     "errors": {
       "name_required": "Your name is required.",
       "email_invalid": "Enter a valid email address.",
@@ -29,7 +29,7 @@
       "title": "Proposal signed",
       "body": "Thank you. Your signature has been recorded. A signed copy is available below.",
       "download": "Download the signed PDF",
-      "signed_by": "Signed on {{date}} by {{name}}. The document is time-stamped and kept on file."
+      "signed_by": "Signed on {{date}} by {{name}}. The document is sealed by the server and kept on file."
     }
   },
   "states": {
@@ -40,6 +40,6 @@
     "invalid_title": "Link unavailable",
     "invalid_body": "This link is no longer valid or has expired. Contact the person who sent it to you to get a new link.",
     "powered_by": "Powered by Nolvi",
-    "footer_signature": "Simple electronic signature (eIDAS SES), time-stamped and sealed (PAdES)."
+    "footer_signature": "Simple electronic signature (eIDAS SES), sealed by the server."
   }
 }

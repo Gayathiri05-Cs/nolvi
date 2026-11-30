@@ -19,7 +19,7 @@ export interface VatTotalsDto {
 }
 
 // Statut de la proposition (miroir du schéma Prisma, Plan 05-01). Étendu en Phase 5 avec
-// SENT (lien public généré, token hashé) et SIGNED (PAdES signé, deal WON). Enum stable à ces
+// SENT (lien public généré, token hashé) et SIGNED (PDF signé, deal WON). Enum stable à ces
 // 3 valeurs (AI-01 Phase 6 lit ces statuts ; ordre fixe DRAFT -> SENT -> SIGNED).
 export const ProposalStatus = { DRAFT: "DRAFT", SENT: "SENT", SIGNED: "SIGNED" } as const;
 export type ProposalStatus = (typeof ProposalStatus)[keyof typeof ProposalStatus];

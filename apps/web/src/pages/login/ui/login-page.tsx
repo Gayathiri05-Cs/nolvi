@@ -33,6 +33,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { ALTCHA_CHALLENGE_URL, AltchaWidget, type AltchaState } from "@/features/altcha-widget/ui/altcha-widget";
 import { ResendFeedback } from "@/features/resend-verification-email/ui/resend-verification";
 import { CheckEmailCard } from "./check-email-card";
+import { DemoAccountBox } from "./demo-account-box";
 import { hasOAuthQuery, resumeOAuthUrl } from "../lib/oauth-flow";
 
 // Page login/signup — hors AppShell (pas de sidebar, pas de session requise).
@@ -485,6 +486,7 @@ export function LoginPage() {
         </p>
       )}
       {configUnavailable && <ConfigUnavailable onRetry={() => void configQuery.refetch()} />}
+      {active === "login" && configQuery.data?.demoAccount && <DemoAccountBox account={configQuery.data.demoAccount} />}
 
       <AuthForm tab={active} config={configQuery.data} onVerificationPending={setPendingVerificationEmail} />
     </AuthCard>

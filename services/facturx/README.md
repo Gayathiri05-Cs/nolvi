@@ -49,7 +49,7 @@ docker run --rm nolvi-facturx:spike uv run pytest tests/test_pdfa_conformance.py
 ```bash
 uv run uvicorn app.main:app --port 8000
 # GET  /health            -> {"status": "ok"}
-# POST /facturx/generate  -> 501 (implemented in Plan 03-05)
+# POST /facturx/generate  -> Factur-X PDF/A-3b bytes (422 invalid payload, 500 on render failure)
 ```
 
 The service is best-effort: NestJS calls it **after** the legal issuance commit,

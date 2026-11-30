@@ -133,8 +133,8 @@ describe("formulaires d'issue (OSS-01)", () => {
       expect(typeof link.about).toBe("string");
     }
     const urls = links.map((l) => l.url);
-    expect(urls).toContain("https://github.com/assinscreedFC/nolvi/discussions");
-    expect(urls).toContain("https://github.com/assinscreedFC/nolvi/security/advisories/new");
+    expect(urls).toContain("https://github.com/nolvihq/nolvi/discussions");
+    expect(urls).toContain("https://github.com/nolvihq/nolvi/security/advisories/new");
   });
 });
 

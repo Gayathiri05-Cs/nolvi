@@ -9,7 +9,7 @@ import { QuoteLineDto } from "../../proposals/dto/quote-line.dto";
 import { UpdateProposalDto } from "../../proposals/dto/update-proposal.dto";
 import type { McpPrincipal } from "../mcp-principal";
 import type { McpI18n, McpToolContext } from "../mcp-tool-context";
-import { MCP_NOT_FOUND_MESSAGE, McpToolError, WRITE_TOOL_ANNOTATIONS, runTool } from "../run-tool";
+import { MCP_NOT_FOUND_MESSAGE, GENERATE_TOOL_ANNOTATIONS, McpToolError, WRITE_TOOL_ANNOTATIONS, runTool } from "../run-tool";
 import { validateDto } from "../validate-dto";
 import { assertUuid } from "./read-invoices";
 
@@ -232,7 +232,7 @@ export function registerProposalWriteTools(server: McpServer, ctx: McpToolContex
         dealId: z.string().describe(i18n.t("inputs.deal_id")),
         brief: z.string().describe(i18n.t("tools.generate_proposal_draft.brief")),
       }),
-      annotations: WRITE_TOOL_ANNOTATIONS,
+      annotations: GENERATE_TOOL_ANNOTATIONS,
     },
     ({ dealId, brief }) =>
       runTool(

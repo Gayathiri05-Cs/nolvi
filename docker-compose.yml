@@ -60,7 +60,7 @@ services:
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
       MINIO_BUCKET: ${MINIO_BUCKET}
       MINIO_PORTAL_BUCKET: ${MINIO_PORTAL_BUCKET:-nolvi-portal-files}
-      # PAdES signature (DELIV-03): PATH of the .p12 (not a secret) + passphrase (secret, never logged).
+      # Proposal signature (DELIV-03): PATH of the .p12 (not a secret) + passphrase (secret, never logged).
       SIGNING_P12_PATH: ${SIGNING_P12_PATH}
       SIGNING_P12_PASSPHRASE: ${SIGNING_P12_PASSPHRASE}
       # Factur-X (FX-03): internal compose network. BEST-EFFORT: facturx is deliberately NOT in
@@ -91,6 +91,9 @@ services:
       CAPTCHA_ENABLED: ${CAPTCHA_ENABLED:-false}
       QUOTA_AI_PER_MONTH: ${QUOTA_AI_PER_MONTH:-}
       QUOTA_PDF_PER_MONTH: ${QUOTA_PDF_PER_MONTH:-}
+      PDF_MAX_CONCURRENCY: ${PDF_MAX_CONCURRENCY:-}
+      DEMO_ACCOUNT_EMAIL: ${DEMO_ACCOUNT_EMAIL:-}
+      DEMO_ACCOUNT_PASSWORD: ${DEMO_ACCOUNT_PASSWORD:-}
       LEGAL_TERMS_VERSION: ${LEGAL_TERMS_VERSION:-}
       LEGAL_PRIVACY_VERSION: ${LEGAL_PRIVACY_VERSION:-}
       LEGAL_TERMS_FILE: ${LEGAL_TERMS_FILE:-}

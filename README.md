@@ -5,6 +5,8 @@
 **The open-source OS for agencies and freelancers.** CRM, proposals, projects, time tracking and invoicing in one
 self-hostable application, built for French and EU compliance.
 
+**Live demo:** <https://nolvi.solidscale.tech>, account `demo@example.com` / `NolviDemo2026` (data reset every night).
+
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 ![Monorepo: Nx](https://img.shields.io/badge/monorepo-Nx-143055)
 ![Backend: NestJS](https://img.shields.io/badge/backend-NestJS-e0234e)
@@ -12,7 +14,7 @@ self-hostable application, built for French and EU compliance.
 ![Database: Postgres](https://img.shields.io/badge/database-Postgres-336791)
 ![Status: v1.3 shipped](https://img.shields.io/badge/status-v1.3_shipped-success)
 
-[Self-hosting](docs/self-hosting.md) · [Contributing](CONTRIBUTING.md) · [Discussions](https://github.com/assinscreedFC/nolvi/discussions) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
+[Self-hosting](docs/self-hosting.md) · [Contributing](CONTRIBUTING.md) · [Discussions](https://github.com/nolvihq/nolvi/discussions) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -43,7 +45,7 @@ Contacts, client organisations, deals with a kanban pipeline, CSV import. Client
 ### Proposals and AI
 
 Rich-text proposal editor with templates and a pricing grid, AI generation of a priced proposal from a brief,
-PDF export, a public proposal link with view tracking and PAdES electronic signature. Signing marks the deal as
+PDF export, a public proposal link with view tracking and simple electronic signature (sealed by the server). Signing marks the deal as
 won and feeds the won and lost dataset. Several AI providers (`anthropic`, `bedrock`, `openai-compatible`) with
 per-organisation settings and monthly quotas.
 
@@ -109,7 +111,7 @@ machine to the first account, is in [docs/self-hosting.md](docs/self-hosting.md)
 From source, with Node.js 22 to generate the secrets:
 
 ```bash
-git clone https://github.com/assinscreedFC/nolvi.git
+git clone https://github.com/nolvihq/nolvi.git
 cd nolvi
 node scripts/init-env.mjs
 docker compose -f docker-compose.yml --env-file .env up -d --build
@@ -138,7 +140,7 @@ client portal origin, backup and restore, updates, uninstalling and the known li
 Prerequisites: Node 22 or later, pnpm 10 through Corepack, Docker with Compose v2 and Git.
 
 ```bash
-git clone https://github.com/assinscreedFC/nolvi.git
+git clone https://github.com/nolvihq/nolvi.git
 cd nolvi
 corepack enable
 pnpm dev:setup
@@ -167,7 +169,7 @@ Tests use Vitest with Testcontainers against a real PostgreSQL.
 
 ## Community
 
-- Questions and ideas: [GitHub Discussions](https://github.com/assinscreedFC/nolvi/discussions).
+- Questions and ideas: [GitHub Discussions](https://github.com/nolvihq/nolvi/discussions).
 - Bugs and feature requests: open an issue with one of the issue forms.
 - Security issues: do not open a public issue, follow [SECURITY.md](SECURITY.md).
 - Contributions: read [CONTRIBUTING.md](CONTRIBUTING.md). Pull requests need a signature of the

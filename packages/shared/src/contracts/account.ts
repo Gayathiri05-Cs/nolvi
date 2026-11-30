@@ -62,6 +62,14 @@ export interface PublicSignupConfigDto {
   termsVersion: string;
   privacyVersion: string;
   ai: { provider: string; region: string | null } | null;
+  /** Compte de démonstration affiché sur la page de connexion ; null hors instance de démo. */
+  demoAccount: DemoAccountDto | null;
+}
+
+/** Identifiants publics d'une instance de démonstration (données remises à zéro, aucun secret). */
+export interface DemoAccountDto {
+  email: string;
+  password: string;
 }
 
 export interface ProcessorDto {

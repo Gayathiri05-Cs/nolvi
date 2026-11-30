@@ -188,7 +188,7 @@ describe("docker-compose.release.yml (D-17)", () => {
 
     expect(built.length).toBeGreaterThan(0);
     for (const [name] of built) {
-      expect(release.services[name]?.image, name).toBe(`ghcr.io/assinscreedfc/nolvi-${name}:\${NOLVI_IMAGE_TAG:-latest}`);
+      expect(release.services[name]?.image, name).toBe(`ghcr.io/nolvihq/nolvi-${name}:\${NOLVI_IMAGE_TAG:-latest}`);
     }
   });
 

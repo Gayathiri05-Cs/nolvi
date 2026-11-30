@@ -104,7 +104,7 @@ export class PublicProposalsController {
   }
 
   // POST :token/sign — SIGNATURE en ligne (DELIV-03/04). Throttle STRICT 5/min (sign = Chromium+crypto
-  // coûteux, T-5-rate-sign). DTO validé (signerName/email/consent === true). Génère -> signe (PAdES
+  // coûteux, T-5-rate-sign). DTO validé (signerName/email/consent === true). Génère -> signe (CMS détaché,
   // cert réel) -> stocke MinIO -> $transaction (SIGNED + Signature + deal WON), idempotent. Cert
   // absent -> SigningCertNotConfiguredError -> 503 (pas 500/stack). Token invalide -> 404.
   @AllowAnonymous()

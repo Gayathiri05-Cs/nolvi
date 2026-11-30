@@ -128,6 +128,7 @@ function config(overrides: Partial<PublicSignupConfigDto>): PublicSignupConfigDt
     termsVersion: "2026-11-20",
     privacyVersion: "2026-11-20",
     ai: null,
+    demoAccount: null,
     ...overrides,
   };
 }

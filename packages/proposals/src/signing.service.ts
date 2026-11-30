@@ -7,10 +7,10 @@ import { SignPdf } from "@signpdf/signpdf";
 import { P12Signer } from "@signpdf/signer-p12";
 import { SUBFILTER_ETSI_CADES_DETACHED } from "@signpdf/utils";
 
-// SigningService — signe un PDF en PAdES (équivalent Documenso, DELIV-03) avec un cert PKCS#12.
+// SigningService — signe un PDF (signature électronique simple scellée par le serveur, DELIV-03) avec un cert PKCS#12.
 //
 // FLUX (RESEARCH §Pattern 5, vérifié) : PDFDocument.load -> pdflibAddPlaceholder (champ signature +
-// ByteRange, subFilter SUBFILTER_ETSI_CADES_DETACHED = PAdES) -> P12Signer (cert PKCS#12) ->
+// ByteRange, subFilter SUBFILTER_ETSI_CADES_DETACHED, pas PAdES baseline) -> P12Signer (cert PKCS#12) ->
 // SignPdf().sign (embed la signature CMS détachée dans le ByteRange) -> documentHash SHA-256.
 // Le PDF de sortie a un champ signature VÉRIFIABLE (pas un flag booléen) : une erreur de signature
 // produit un artefact qui SEMBLE signé mais ne valide pas — d'où le test "pour de vrai" (cert réel).
@@ -61,7 +61,7 @@ export class SigningService {
     return { p12, passphrase: process.env.SIGNING_P12_PASSPHRASE ?? "" };
   }
 
-  // Signe pdfBuffer avec le cert p12 (PAdES). signer alimente reason/contactInfo/name du placeholder.
+  // Signe pdfBuffer avec le cert p12. signer alimente reason/contactInfo/name du placeholder.
   // passphrase fausse / p12 invalide -> l'erreur de @signpdf/signer-p12 est propagée telle quelle
   // (typée, pas un crash silencieux) — le caller la traite. La passphrase n'est jamais loggée.
   async signPdf(
@@ -70,7 +70,7 @@ export class SigningService {
     passphrase: string,
     signer: SignerIdentity,
   ): Promise<SignResult> {
-    // 1. Placeholder via pdf-lib : insère le champ signature + ByteRange (PAdES SUBFILTER_ETSI_CADES).
+    // 1. Placeholder via pdf-lib : insère le champ signature + ByteRange (SUBFILTER_ETSI_CADES).
     const pdfDoc = await PDFDocument.load(pdfBuffer);
     pdflibAddPlaceholder({
       pdfDoc: pdfDoc as never,
