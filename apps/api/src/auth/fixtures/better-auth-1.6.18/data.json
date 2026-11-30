@@ -1,0 +1,161 @@
+{
+  "version": "1.6.18",
+  "secret": "upgrade-fixture-secret-min-32-chars-padding",
+  "email": "ancien@example.com",
+  "password": "mot-de-passe-1.6",
+  "userId": "q8hoKmY3zRNRdtTi8C2Q3jPtPDRZUPEi",
+  "orgId": "org-upgrade-fixture",
+  "clientId": "dIITVrvkFOvSdWtSxSLoIZxHqqFeJMJh",
+  "redirectUri": "https://claude.ai/api/mcp/auth_callback",
+  "refreshToken": "dQZZjtHsWIzFNjOJkLXxXbdvAuLeNNyV",
+  "rows": {
+    "user": [
+      {
+        "id": "q8hoKmY3zRNRdtTi8C2Q3jPtPDRZUPEi",
+        "name": "Compte ancien",
+        "email": "ancien@example.com",
+        "emailVerified": true,
+        "image": null,
+        "createdAt": "2026-11-30T09:35:57.281Z",
+        "updatedAt": "2026-11-30T09:35:57.281Z"
+      }
+    ],
+    "account": [
+      {
+        "id": "apwopIUesrxWcEOMz1XUHjxHww05n9s8",
+        "accountId": "q8hoKmY3zRNRdtTi8C2Q3jPtPDRZUPEi",
+        "providerId": "credential",
+        "userId": "q8hoKmY3zRNRdtTi8C2Q3jPtPDRZUPEi",
+        "accessToken": null,
+        "refreshToken": null,
+        "idToken": null,
+        "accessTokenExpiresAt": null,
+        "refreshTokenExpiresAt": null,
+        "scope": null,
+        "password": "fbabd75001b4f2ab1ee17fae8249ad79:7e4f866f26f18089e26f8595b6e5ec4fe95ba4f11e5611b89726a64f65b453293667d94fc28cb5ab7dac3f08688a5154105b525863e1a827db39ee83010f76fb",
+        "createdAt": "2026-11-30T09:35:57.288Z",
+        "updatedAt": "2026-11-30T09:35:57.288Z"
+      }
+    ],
+    "session": [
+      {
+        "id": "Scql4iGUzZDBb7p55njgL12BWBz9ovtL",
+        "expiresAt": "2026-12-07T09:35:57.295Z",
+        "token": "session-fixture-1",
+        "createdAt": "2026-11-30T09:35:57.295Z",
+        "updatedAt": "2026-11-30T09:35:57.295Z",
+        "ipAddress": "",
+        "userAgent": "",
+        "userId": "q8hoKmY3zRNRdtTi8C2Q3jPtPDRZUPEi",
+        "activeOrganizationId": null
+      },
+      {
+        "id": "e1jWiGzcD32uvYyiJjqPGMzsDqqDtBir",
+        "expiresAt": "2026-12-07T09:35:57.507Z",
+        "token": "session-fixture-2",
+        "createdAt": "2026-11-30T09:35:57.507Z",
+        "updatedAt": "2026-11-30T09:35:57.534Z",
+        "ipAddress": "",
+        "userAgent": "",
+        "userId": "q8hoKmY3zRNRdtTi8C2Q3jPtPDRZUPEi",
+        "activeOrganizationId": "org-upgrade-fixture"
+      }
+    ],
+    "member": [
+      {
+        "id": "member-upgrade-fixture",
+        "organizationId": "org-upgrade-fixture",
+        "userId": "q8hoKmY3zRNRdtTi8C2Q3jPtPDRZUPEi",
+        "role": "owner",
+        "createdAt": "2026-11-30T09:35:57.325Z"
+      }
+    ],
+    "jwks": [
+      {
+        "id": "VzuSxsaIXdS8meoQxeIom2VicT9wE86J",
+        "publicKey": "{\"crv\":\"Ed25519\",\"x\":\"VJ6t8p4_7Wh0HeBqtSGHR5or5A5OD8g-ovGZ_UOMFzk\",\"kty\":\"OKP\"}",
+        "privateKey": "\"901e4c6558f9794be5dd16e75c744281640137a79c1260bb27e296e4ee1cf12f3875c5990f4a566c68d0ab131d9f46795f16f636243bc71a6f07dbfd44703d1dbcab2271c91ace370198878e4c48d830c58540c275212b6a93e768f868a02abb6b9aaa0164c79e309617ac2dfb449492043e1f7f0567a29df7d587e9ed148249e86178709e767bd7ece25a2ac81796cfc005b7b1cb2f6a64211190e4601ca9a80dcaac57c77b695814\"",
+        "createdAt": "2026-11-30T09:35:57.645Z",
+        "expiresAt": null
+      }
+    ],
+    "oauthClient": [
+      {
+        "id": "LCLSalCSKLPn1nokDZ12QloLikD1QcS2",
+        "clientId": "dIITVrvkFOvSdWtSxSLoIZxHqqFeJMJh",
+        "clientSecret": null,
+        "disabled": false,
+        "skipConsent": null,
+        "enableEndSession": null,
+        "subjectType": null,
+        "scopes": [
+          "nolvi:read",
+          "nolvi:write",
+          "offline_access"
+        ],
+        "userId": null,
+        "createdAt": "2026-11-30T09:35:57.000Z",
+        "updatedAt": "2026-11-30T09:35:57.000Z",
+        "name": "Claude",
+        "uri": null,
+        "icon": null,
+        "contacts": null,
+        "tos": null,
+        "policy": null,
+        "softwareId": null,
+        "softwareVersion": null,
+        "softwareStatement": null,
+        "redirectUris": [
+          "https://claude.ai/api/mcp/auth_callback"
+        ],
+        "postLogoutRedirectUris": null,
+        "tokenEndpointAuthMethod": "none",
+        "grantTypes": [
+          "authorization_code",
+          "refresh_token"
+        ],
+        "responseTypes": [
+          "code"
+        ],
+        "public": true,
+        "type": null,
+        "requirePKCE": null,
+        "referenceId": null,
+        "metadata": null
+      }
+    ],
+    "oauthConsent": [
+      {
+        "id": "b4qD4lfoT0LhfWjqDRqPjBoLHaqgvOg7",
+        "clientId": "dIITVrvkFOvSdWtSxSLoIZxHqqFeJMJh",
+        "userId": "q8hoKmY3zRNRdtTi8C2Q3jPtPDRZUPEi",
+        "referenceId": "org-upgrade-fixture",
+        "scopes": [
+          "nolvi:read",
+          "nolvi:write",
+          "offline_access"
+        ],
+        "createdAt": "2026-11-30T09:35:57.000Z",
+        "updatedAt": "2026-11-30T09:35:57.000Z"
+      }
+    ],
+    "oauthRefreshToken": [
+      {
+        "id": "QbsCm8kfNOfUmxKAotnSwGna9vur71di",
+        "clientId": "dIITVrvkFOvSdWtSxSLoIZxHqqFeJMJh",
+        "sessionId": "e1jWiGzcD32uvYyiJjqPGMzsDqqDtBir",
+        "userId": "q8hoKmY3zRNRdtTi8C2Q3jPtPDRZUPEi",
+        "referenceId": "org-upgrade-fixture",
+        "expiresAt": "2026-12-30T09:35:57.000Z",
+        "createdAt": "2026-11-30T09:35:57.000Z",
+        "revoked": null,
+        "authTime": "2026-11-30T09:35:57.507Z",
+        "scopes": [
+          "nolvi:read",
+          "nolvi:write",
+          "offline_access"
+        ]
+      }
+    ]
+  }
+}
