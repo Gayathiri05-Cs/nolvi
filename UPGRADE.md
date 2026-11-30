@@ -85,6 +85,26 @@ A new install generates every secret with `node scripts/init-env.mjs` (see [docs
 
 `STRIPE_SECRET_KEY` and `ANTHROPIC_API_KEY` are not refused: an example key opens no access, and an instance without Stripe starts with the example `STRIPE_SECRET_KEY`.
 
+## Better Auth 1.7 (sign-in and assistant connectors)
+
+Better Auth and its OAuth provider move from 1.6.18 to 1.7.28. Back up the database first (see [Before any update](#before-any-update)): the new tables and columns below are added to your database and are not removed by going back.
+
+What happens on the first start of the new API:
+
+1. `prisma migrate deploy` runs first, as always. It does not touch the Better Auth tables.
+2. The migration step then runs the Better Auth migration. It only adds: nothing is dropped, renamed or rewritten, and no row is changed. It creates the tables `oauthResource`, `oauthClientResource` and `oauthClientAssertion`, adds nullable columns to `oauthClient` (`applicationType`, `clientCredentialsScopes`, `dpopBoundAccessTokens`, `jwks`, `jwksUri`, `backchannelLogoutUri`, `backchannelLogoutSessionRequired`, `clientDiscoveryId`), `oauthRefreshToken`, `oauthAccessToken`, `oauthConsent` and `jwks` (`alg`, `crv`), and creates a few indexes. The migration is safe to repeat at every start.
+3. The columns `type` and `public` of `oauthClient` are no longer read by Better Auth 1.7. They stay in the table, nullable and unused. Do not drop them: keeping them lets you go back to the previous version from your backup or from the same database.
+4. The first time an assistant asks for a token, the resource `<BETTER_AUTH_URL>/mcp` is recorded in `oauthResource`.
+
+What does not change: passwords, sessions, organizations, API keys, and the signing key of the connector tokens (table `jwks`, encrypted with `BETTER_AUTH_SECRET`). Keep `BETTER_AUTH_SECRET` as it is.
+
+Assistants already connected (Claude, ChatGPT or any other connector registered through dynamic client registration) keep working. They do not need to connect again: tokens issued before the upgrade stay valid until they expire, and refresh tokens keep working. A connector that is registered after the upgrade works as before; clients that redirect to `http://localhost` or `http://127.0.0.1` (Claude Code, MCP Inspector) still register without extra settings.
+
+Behaviour changes to know about:
+
+- A client can now send `max_age` to force a recent sign-in. Nolvi connectors do not send it.
+- Better Auth 1.7 refuses to add a required column without a default value to a table that already holds rows, and the migration step stops with an error instead. None of the changes above does this. If you added your own required columns to a Better Auth table by hand, the migration step exits with code 1 and names the column.
+
 ## Portal service and Caddy ports
 
 The client portal now has its own service and its own origin:

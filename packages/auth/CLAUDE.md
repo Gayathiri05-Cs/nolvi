@@ -47,3 +47,5 @@ registration guard). End-to-end sign-up and OAuth flows on a real PostgreSQL liv
 - Redirect URIs of dynamically registered OAuth clients are checked by
   `isAllowedRedirectUri`; widen it only after a review.
 - Secrets (`BETTER_AUTH_SECRET`, the captcha secret) come from the environment and are never logged.
+- Better Auth owns its tables and migrates them additively (`runBetterAuthMigrations`, after `prisma migrate deploy`). Never drop a Better Auth column in a Prisma migration: an older version could not start again. `apps/api/src/auth/better-auth-upgrade.spec.ts` replays an upgrade from a real 1.6.18 database: update it when the major or minor version changes.
+- `oauth.ts` keeps `enforcePerClientResources: false` (single resource `/mcp`) and `clientRegistrationDefaultApplicationType: "infer"`: without them, clients registered before 1.7 and loopback dynamic clients are refused.
