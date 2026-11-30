@@ -102,6 +102,8 @@ Assistants already connected (Claude, ChatGPT or any other connector registered 
 
 Behaviour changes to know about:
 
+- Dynamic client registration (open to assistants without an account) now refuses the metadata `backchannel_logout_uri`, `jwks`, `jwks_uri`, `software_statement`, `post_logout_redirect_uris`, `subject_type`, `resources`, `dpop_bound_access_tokens: true` and any `token_endpoint_auth_method` other than `none`, `client_secret_basic` and `client_secret_post`, answering `invalid_client_metadata`. Version 1.7 would accept them and then call URLs chosen by the registering client. Claude and ChatGPT do not send them.
+- The public URL `BETTER_AUTH_URL` is part of the connector contract: the resource recorded in `oauthResource` is never rewritten. If you change the URL of the instance, connectors must connect again, as before.
 - A client can now send `max_age` to force a recent sign-in. Nolvi connectors do not send it.
 - Better Auth 1.7 refuses to add a required column without a default value to a table that already holds rows, and the migration step stops with an error instead. None of the changes above does this. If you added your own required columns to a Better Auth table by hand, the migration step exits with code 1 and names the column.
 

@@ -53,6 +53,8 @@ export function oauthPlugins() {
       // Une seule ressource, que tout client pouvait déjà demander en 1.6 (validAudiences global). Désactiver le lien
       // par client évite d'avoir à remplir `oauthClientResource` pour les connecteurs déjà enregistrés : sans cela,
       // 1.7 répondrait `invalid_target` à chacun d'eux jusqu'à une reconnexion.
+      // Si une 2e ressource est un jour ajoutée à `resources`, remettre le lien par client (et le remplir) avant : sinon tous
+      // les clients pourraient la demander.
       enforcePerClientResources: false,
       // 1.7 classe par défaut un enregistrement sans `application_type` en « web », qui interdit les redirections http
       // en boucle locale. Claude Code et MCP Inspector s'enregistrent ainsi (guardOAuthRegistration les autorise) :
