@@ -11,16 +11,21 @@ Locked decisions (03-CONTEXT): profile EN16931 (Comfort), AFRelationship must be
 
 from __future__ import annotations
 
+from app.schematron import xml_check_schematron
+
 
 def embed_facturx(base_pdfa: bytes, cii_xml: bytes) -> bytes:
     """Embed `cii_xml` into `base_pdfa` and return the Factur-X PDF/A-3b bytes.
 
-    `check_xsd=True` and `check_schematron=True` make the library raise on a CII
-    that violates the Factur-X XSD or the EN16931 business rules before producing
-    a file — a structural gate ahead of veraPDF.
+    The CII must pass the EN16931 schematron (`app.schematron`, raises on a business
+    rule violation) and the library's XSD check (`check_xsd=True`) before a file is
+    produced: a structural gate ahead of veraPDF. The library's own schematron check
+    stays off: since factur-x 6 it needs an external Saxon server and silently skips
+    the rules without one.
     """
     from facturx import generate_from_binary  # lazy: heavy import, container-only
 
+    xml_check_schematron(cii_xml)
     return generate_from_binary(
         base_pdfa,
         cii_xml,
@@ -28,5 +33,5 @@ def embed_facturx(base_pdfa: bytes, cii_xml: bytes) -> bytes:
         level="en16931",
         afrelationship="Alternative",
         check_xsd=True,
-        check_schematron=True,
+        check_schematron=False,
     )
