@@ -119,7 +119,7 @@ describe("réinitialisation du mot de passe", () => {
   });
 
   it("aucun journal ne contient un jeton, un lien ni une adresse", () => {
-    const logged = spies.flatMap((s) => s.mock.calls.map((args) => args.map(String).join(" ")));
+    const logged = spies.flatMap((s) => s.mock.calls.map((args: unknown[]) => args.map(String).join(" ")));
 
     for (const line of logged) {
       expect(line).not.toMatch(/token=|reset-password\//);

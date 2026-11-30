@@ -8,7 +8,8 @@ const repoRoot = resolve(here, "../..");
 
 // Config vitest de l'app api. Tests e2e/intégration sur Postgres réel (Testcontainers) — pas de mock.
 // hookTimeout élevé : démarrage conteneur Postgres + migrations Better Auth + prisma migrate deploy (~30-90s).
-// Tests séquentiels (singleFork) : chaque spec démarre son propre conteneur ; pas de partage d'état.
+// Tests séquentiels (un seul worker) : chaque spec démarre son propre conteneur ; pas de partage d'état.
+// Vitest 4 a supprimé poolOptions.forks.singleFork : maxWorkers: 1 garde l'exécution séquentielle.
 // alias : réplique les paths @nolvi/* de tsconfig.base.json pour que vitest résolve les packages.
 //
 // SWC (unplugin-swc) remplace le transform esbuild par défaut de vitest : esbuild N'ÉMET PAS
@@ -38,6 +39,6 @@ export default defineConfig({
     hookTimeout: 180_000,
     testTimeout: 180_000,
     pool: "forks",
-    poolOptions: { forks: { singleFork: true } },
+    maxWorkers: 1,
   },
 });

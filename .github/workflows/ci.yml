@@ -130,7 +130,7 @@ jobs:
 
       - name: Shared (VAT) + invoicing unit/integration tests
         run: |
-          pnpm exec vitest run --root packages/shared src/vat.spec.ts src/money.spec.ts src/branding.spec.ts src/budget-snapshot.spec.ts
+          pnpm exec vitest run --root packages/shared/src vat.spec.ts money.spec.ts branding.spec.ts budget-snapshot.spec.ts
           pnpm exec vitest run --root packages/invoicing
 
       # Suite du paquet IA (validateur, fournisseurs, controles d'evaluation du niveau CI) : elle ne tournait pas en CI.

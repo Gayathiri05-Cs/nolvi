@@ -7,9 +7,11 @@ import type { MailerPort } from "./mailer.port";
 const RECIPIENT = "someone@nolvi.example";
 
 // Le pont enregistre ses handlers auprès de @nolvi/auth : on les capture au lieu de passer par Better Auth.
-// @nolvi/auth exige DATABASE_URL à l'import (le pool pg ne se connecte qu'à la première requête).
+// @nolvi/auth exige DATABASE_URL à l'import (le pool pg ne se connecte qu'à la première requête), et son plugin
+// OAuth construit une URL depuis BETTER_AUTH_URL à l'initialisation (sinon rejet « Invalid URL » non géré).
 const registered = vi.hoisted(() => {
   process.env.DATABASE_URL ??= "postgresql://unused:unused@127.0.0.1:1/unused";
+  process.env.BETTER_AUTH_URL ??= "http://localhost:3000";
   return { handlers: null as AuthMailHandlers | null };
 });
 vi.mock("@nolvi/auth", async (importOriginal) => ({

@@ -1,11 +1,17 @@
 import { HttpException, HttpStatus } from "@nestjs/common";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACCOUNT_ERROR_CODE, QUOTE_LINE_MAX_AMOUNT } from "@nolvi/shared";
 import type { McpI18n, McpToolContext } from "../mcp-tool-context";
 import { MCP_NOT_FOUND_MESSAGE, McpToolError } from "../run-tool";
 import { McpValidationError } from "../validate-dto";
 import type { McpPrincipal } from "../mcp-principal";
 import { buildQuoteLines, registerProposalWriteTools, toGenerationError } from "./write-proposals";
+
+// @nolvi/db lit DATABASE_URL à l'import (transitif) : URL factice, jamais utilisée pour se connecter. Avant Vitest 4,
+// la spec héritait de la variable posée par une spec précédente du même processus.
+vi.hoisted(() => {
+  process.env.DATABASE_URL ??= "postgresql://unused:unused@127.0.0.1:1/unused";
+});
 
 // Tests unitaires de buildQuoteLines : aucun conteneur, le contexte est un faux minimal (seule la grille est lue).
 
