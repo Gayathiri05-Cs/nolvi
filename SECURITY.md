@@ -8,8 +8,9 @@ data (GDPR scope). We take security reports seriously.
 **Please do not open public issues for security vulnerabilities.**
 
 Report privately through GitHub's [private vulnerability reporting](https://github.com/nolvihq/nolvi/security/advisories/new)
-(Security tab, "Report a vulnerability"). If that is unavailable, contact the
-maintainer [@assinscreedFC](https://github.com/assinscreedFC).
+(Security tab, "Report a vulnerability"). If that is unavailable, email
+[contact@solidscale.tech](mailto:contact@solidscale.tech) with "Nolvi security" in the
+subject, or contact the maintainer [@assinscreedFC](https://github.com/assinscreedFC).
 
 Please include:
 
