@@ -114,7 +114,10 @@ export class PdfService implements OnModuleInit, OnModuleDestroy {
       });
     } catch (err) {
       if (err instanceof RenderQueueFullError) {
-        throw new ServiceUnavailableException("Trop de PDF en cours de génération, réessayez dans un instant.");
+        throw new ServiceUnavailableException({
+          code: "PDF_RENDER_BUSY",
+          message: "Too many PDF renders in progress, retry shortly.",
+        });
       }
       throw err;
     }
