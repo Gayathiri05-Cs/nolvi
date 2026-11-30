@@ -118,11 +118,11 @@ describe("consentement de signature", () => {
     const iso = "2026-11-25T13:32:00.000Z";
     await i18n.changeLanguage("en");
     expect(i18n.t("public-proposal:signing.success.signed_by", { date: formatDateTime(iso), name: "Jane" })).toBe(
-      "Signed on 25/11/2026, 14:32 by Jane. The document is time-stamped and kept on file.",
+      "Signed on 25/11/2026, 14:32 by Jane. The document is sealed by the server and kept on file.",
     );
     await i18n.changeLanguage("fr");
     expect(i18n.t("public-proposal:signing.success.signed_by", { date: formatDateTime(iso), name: "Jeanne" })).toBe(
-      "Signé le 25/11/2026 14:32 par Jeanne. Document horodaté et conservé.",
+      "Signé le 25/11/2026 14:32 par Jeanne. Document scellé par le serveur et conservé.",
     );
   });
 });

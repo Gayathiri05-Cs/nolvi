@@ -43,7 +43,7 @@ Contacts, client organisations, deals with a kanban pipeline, CSV import. Client
 ### Proposals and AI
 
 Rich-text proposal editor with templates and a pricing grid, AI generation of a priced proposal from a brief,
-PDF export, a public proposal link with view tracking and PAdES electronic signature. Signing marks the deal as
+PDF export, a public proposal link with view tracking and simple electronic signature (sealed by the server). Signing marks the deal as
 won and feeds the won and lost dataset. Several AI providers (`anthropic`, `bedrock`, `openai-compatible`) with
 per-organisation settings and monthly quotas.
 

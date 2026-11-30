@@ -299,7 +299,7 @@ export class DeliveryService {
 
   // === Signature (DELIV-03/04) — public token-gated, atomique, idempotent ===
 
-  // signProposal : génère le PDF (PdfService) -> signe en PAdES (SigningService, cert via env) ->
+  // signProposal : génère le PDF (PdfService) -> signe en CMS détaché (SigningService, cert via env) ->
   // stocke sur MinIO (StorageService) AVANT la transaction ; puis UNE $transaction atomique :
   // Proposal SIGNED + signedAt + Signature record (auditTrail RGPD-borné) + deal WON.
   //
@@ -351,7 +351,7 @@ export class DeliveryService {
     // 1. Générer le PDF À SIGNER (PdfService, données résolues par hash en interne — jamais exposées).
     const pdf = await this.renderPdfForSigning(proposal.id);
 
-    // 2. Signer en PAdES (cert via env, SigningService). Cert absent -> erreur typée propagée.
+    // 2. Signer en CMS détaché (cert via env, SigningService). Cert absent -> erreur typée propagée.
     const { signedPdf, documentHash } = await this.signing.signWithConfiguredCert(pdf, {
       name: input.signerName,
       email: input.signerEmail,

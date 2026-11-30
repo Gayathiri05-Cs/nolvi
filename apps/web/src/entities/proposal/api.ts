@@ -214,7 +214,7 @@ export function useReorderQuoteLines(proposalId: string) {
 //     presse-papiers et toaste (le hook n'affiche AUCUN toast : la copie clipboard + son fallback vivent
 //     dans la feature, qui distingue succès clipboard / fallback). On invalide la proposition + sa timeline.
 //   - GET  /api/proposals/:id/events -> ProposalEventDto[] : timeline (SENT/OPENED/VIEWED). Refetch on focus.
-//   - GET  /api/proposals/:id/signed-pdf -> blob : re-download du PDF signé (PAdES), visible quand SIGNED.
+//   - GET  /api/proposals/:id/signed-pdf -> blob : re-download du PDF signé, visible quand SIGNED.
 
 export interface SendProposalResult {
   token: string | null;
@@ -256,7 +256,7 @@ export function useDepositReadiness(id: string, enabled = true) {
   });
 }
 
-// Télécharge le PDF signé (PAdES) via le cookie de session (T-5-web-auth : aucun token côté web).
+// Télécharge le PDF signé via le cookie de session (T-5-web-auth : aucun token côté web).
 // Distinct de l'export PDF (brouillon non signé) — fichier "<titre>-signee.pdf". Throw en cas d'échec
 // (l'appelant toaste). Le slug est calculé côté feature (réutilise la même logique que l'export).
 export async function downloadSignedPdf(id: string, filename: string): Promise<void> {

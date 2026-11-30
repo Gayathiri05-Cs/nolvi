@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-01
+
+Pre-launch release: wording fixes and load protection.
+
+### Fixed
+- The signature of a proposal is described as what it is: a simple electronic signature (eIDAS SES) sealed by the
+  server, with the server clock. It is not a PAdES baseline signature and carries no qualified timestamp. The public
+  proposal page, the README and the configuration templates no longer say "PAdES" or "time-stamped".
+
 ## [1.3.2] - 2026-11-30
 
 Maintenance release: dependency upgrades and fixes. Read `UPGRADE.md` before upgrading: API keys created before
