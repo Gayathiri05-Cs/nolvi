@@ -197,11 +197,14 @@ describe("e2e POST /api/public/proposals/:token/sign (DELIV-03/04 : signature PA
 
     // Accès au storage in-memory du ThrottlerModule pour remettre le compteur à zéro entre tests.
     const { getStorageToken } = await import("@nestjs/throttler");
-    const throttlerStorage = app.get(getStorageToken(), { strict: false }) as {
-      storage?: Map<string, unknown>;
-    };
+    // Deux ThrottlerModule (racine et V1Module), donc deux stockages : sous Nest 12, `get` sans `each` ne rend plus
+    // forcément celui du contrôleur public. On vide toutes les instances (storage et hitExpirations, throttler >= 6.8).
+    const throttlerStorages = app.get(getStorageToken(), { strict: false, each: true }) as { storage?: Map<string, unknown>; hitExpirations?: Map<string, unknown> }[];
     resetThrottle = () => {
-      throttlerStorage.storage?.clear();
+      for (const throttlerStorage of throttlerStorages) {
+        throttlerStorage.storage?.clear();
+        throttlerStorage.hitExpirations?.clear();
+      }
     };
 
     stop = async () => {

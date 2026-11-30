@@ -184,11 +184,14 @@ describe("e2e WON atomique (AI-01) — ProposalOutcome(WON) dans la $transaction
     baseUrl = `http://localhost:${port}`;
 
     const { getStorageToken } = await import("@nestjs/throttler");
-    const throttlerStorage = app.get(getStorageToken(), { strict: false }) as {
-      storage?: Map<string, unknown>;
-    };
+    // Deux ThrottlerModule (racine et V1Module), donc deux stockages : sous Nest 12, `get` sans `each` ne rend plus
+    // forcément celui du contrôleur public. On vide toutes les instances (storage et hitExpirations, throttler >= 6.8).
+    const throttlerStorages = app.get(getStorageToken(), { strict: false, each: true }) as { storage?: Map<string, unknown>; hitExpirations?: Map<string, unknown> }[];
     resetThrottle = () => {
-      throttlerStorage.storage?.clear();
+      for (const throttlerStorage of throttlerStorages) {
+        throttlerStorage.storage?.clear();
+        throttlerStorage.hitExpirations?.clear();
+      }
     };
 
     stop = async () => {
