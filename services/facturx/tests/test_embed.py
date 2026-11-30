@@ -1,8 +1,8 @@
 """XMP of the Factur-X file produced by `embed_facturx`.
 
-factur-x 7.10 writes `rdf:Description` elements without the `rdf:about` attribute XMP requires,
-and veraPDF -f 3b rejects the metadata stream. `embed_facturx` adds the attribute; these tests
-check it, the PDF/A identification, the trailer /ID and that each object is written once.
+factur-x 7.10 writes `rdf:Description` elements without `rdf:about` and a bare `rdf:RDF`, and
+veraPDF -f 3b rejects the metadata stream. `embed_facturx` fixes both; these tests check them,
+the PDF/A identification, the trailer /ID and that each object is written once.
 """
 
 from __future__ import annotations
@@ -46,10 +46,17 @@ def test_every_rdf_description_has_rdf_about(make_payload: Any) -> None:
     start, end = xmp.index(b"<x:xmpmeta"), xmp.rindex(b"</x:xmpmeta>") + len(b"</x:xmpmeta>")
     descriptions = list(etree.fromstring(xmp[start:end]).iter(f"{{{RDF}}}Description"))
 
-    assert xmp.startswith('<?xpacket begin="﻿"'.encode("utf-8"))
+    assert xmp.startswith('<?xpacket begin="\ufeff"'.encode("utf-8"))
     assert xmp.rstrip().endswith(b'<?xpacket end="w"?>')
     assert len(descriptions) >= 6
     assert all(description.get(f"{{{RDF}}}about") == "" for description in descriptions)
+
+
+def test_rdf_rdf_repeats_its_namespace_declaration(make_payload: Any) -> None:
+    xmp = PdfReader(BytesIO(_embed(make_payload))).trailer["/Root"]["/Metadata"].get_object().get_data()
+
+    assert xmp.count(b"<rdf:RDF") == 1
+    assert f'<rdf:RDF xmlns:rdf="{RDF}">'.encode() in xmp
 
 
 def test_xmp_keeps_the_pdfa_identification_and_factur_x_extension(make_payload: Any) -> None:
