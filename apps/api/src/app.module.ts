@@ -105,7 +105,7 @@ import { EINVOICING_CONTROLLERS, EINVOICING_PROVIDERS } from "./einvoicing/einvo
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: envValidationSchema,
-      validationOptions: { abortEarly: true },
+      validationOptions: { libraryOptions: { abortEarly: true } },
     }),
     AuthModule.forRoot({ auth }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 20 }]),
