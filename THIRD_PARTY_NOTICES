@@ -40,6 +40,7 @@ generated blocks is maintained by hand and survives regeneration.
 @babel/parser | MIT | https://babel.dev/docs/en/next/babel-parser
 @babel/runtime | MIT | https://babel.dev/docs/en/next/babel-runtime
 @babel/types | MIT | https://babel.dev/docs/en/next/babel-types
+@bcoe/v8-coverage | MIT | https://github.com/bcoe/v8-coverage#readme
 @better-auth/core | MIT | https://www.better-auth.com
 @better-auth/drizzle-adapter | MIT | https://www.better-auth.com/docs/adapters/drizzle
 @better-auth/kysely-adapter | MIT | https://www.better-auth.com/docs/adapters/kysely
@@ -70,11 +71,17 @@ generated blocks is maintained by hand and survives regeneration.
 @floating-ui/dom | MIT | https://floating-ui.com
 @floating-ui/react-dom | MIT | https://floating-ui.com/docs/react-dom
 @floating-ui/utils | MIT | https://floating-ui.com
+@hapi/address | BSD-3-Clause | https://github.com/hapijs/address#readme
+@hapi/formula | BSD-3-Clause | https://github.com/hapijs/formula#readme
 @hapi/hoek | BSD-3-Clause | https://github.com/hapijs/hoek#readme
+@hapi/pinpoint | BSD-3-Clause | https://github.com/hapijs/pinpoint#readme
+@hapi/tlds | BSD-3-Clause | https://github.com/hapijs/tlds#readme
 @hapi/topo | BSD-3-Clause | https://github.com/hapijs/topo#readme
 @hono/node-server | MIT | https://github.com/honojs/node-server
 @hookform/resolvers | MIT | https://react-hook-form.com
+@jridgewell/resolve-uri | MIT | https://github.com/jridgewell/resolve-uri#readme
 @jridgewell/sourcemap-codec | MIT | https://github.com/jridgewell/sourcemaps/tree/main/packages/sourcemap-codec
+@jridgewell/trace-mapping | MIT | https://github.com/jridgewell/sourcemaps/tree/main/packages/trace-mapping
 @kurkle/color | MIT | https://github.com/kurkle/color#readme
 @lukeed/csprng | MIT | https://github.com/lukeed/csprng#readme
 @messageformat/core | MIT | http://messageformat.github.io/messageformat/api/core/
@@ -95,7 +102,7 @@ generated blocks is maintained by hand and survives regeneration.
 @noble/ciphers | MIT | https://paulmillr.com/noble/
 @noble/hashes | MIT | https://paulmillr.com/noble/
 @nodable/entities | MIT | https://github.com/nodable/val-parsers#readme
-@opentelemetry/semantic-conventions | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/semantic-conventions
+@oxc-project/types | MIT | https://oxc.rs
 @pdf-lib/standard-fonts | MIT | https://github.com/Hopding/standard-fonts
 @pdf-lib/upng | MIT | https://github.com/Hopding/upng#readme
 @prisma/adapter-pg | Apache-2.0 | https://github.com/prisma/prisma#readme
@@ -153,9 +160,7 @@ generated blocks is maintained by hand and survives regeneration.
 @radix-ui/react-visually-hidden | MIT | https://radix-ui.com/primitives
 @radix-ui/rect | MIT | https://radix-ui.com/primitives
 @reduxjs/toolkit | MIT | https://redux-toolkit.js.org
-@sideway/address | BSD-3-Clause | https://github.com/sideway/address#readme
-@sideway/formula | BSD-3-Clause | https://github.com/sideway/formula#readme
-@sideway/pinpoint | BSD-3-Clause | https://github.com/sideway/pinpoint#readme
+@rolldown/pluginutils | MIT | https://github.com/rolldown/plugins/tree/main/packages/pluginutils#readme
 @signpdf/placeholder-pdf-lib | MIT | https://github.com/vbuch/node-signpdf#readme
 @signpdf/signer-p12 | MIT | https://github.com/vbuch/node-signpdf#readme
 @signpdf/signpdf | MIT | https://github.com/vbuch/node-signpdf#readme
@@ -173,7 +178,7 @@ generated blocks is maintained by hand and survives regeneration.
 @stripe/stripe-js | MIT | https://stripe.com/docs/js
 @tanstack/query-core | MIT | https://tanstack.com/query
 @tanstack/react-query | MIT | https://tanstack.com/query
-@thallesp/nestjs-better-auth | MIT | -
+@thallesp/nestjs-better-auth | MIT | https://github.com/ThallesP/nestjs-better-auth#readme
 @tiptap/core | MIT | https://tiptap.dev
 @tiptap/extension-blockquote | MIT | https://tiptap.dev
 @tiptap/extension-bold | MIT | https://tiptap.dev
@@ -235,13 +240,14 @@ generated blocks is maintained by hand and survives regeneration.
 @types/whatwg-mimetype | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/whatwg-mimetype
 @types/ws | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/ws
 @ungap/structured-clone | ISC | https://github.com/ungap/structured-clone#readme
-@vitest/expect | MIT | https://github.com/vitest-dev/vitest/tree/main/packages/expect#readme
-@vitest/mocker | MIT | https://github.com/vitest-dev/vitest/tree/main/packages/mocker#readme
-@vitest/pretty-format | MIT | https://github.com/vitest-dev/vitest/tree/main/packages/utils#readme
-@vitest/runner | MIT | https://github.com/vitest-dev/vitest/tree/main/packages/runner#readme
-@vitest/snapshot | MIT | https://github.com/vitest-dev/vitest/tree/main/packages/snapshot#readme
-@vitest/spy | MIT | https://github.com/vitest-dev/vitest/tree/main/packages/spy#readme
-@vitest/utils | MIT | https://github.com/vitest-dev/vitest/tree/main/packages/utils#readme
+@vitest/coverage-v8 | MIT | https://vitest.dev/guide/coverage
+@vitest/expect | MIT | https://vitest.dev/api/expect
+@vitest/mocker | MIT | https://github.com/vitest-dev/vitest/tree/main/packages/mocker
+@vitest/pretty-format | MIT | https://github.com/vitest-dev/vitest/tree/main/packages/pretty-format
+@vitest/runner | MIT | https://vitest.dev/api/advanced/runner
+@vitest/snapshot | MIT | https://vitest.dev/guide/snapshot
+@vitest/spy | MIT | https://vitest.dev/api/mock
+@vitest/utils | MIT | https://github.com/vitest-dev/vitest/tree/main/packages/utils
 accepts | MIT | https://github.com/jshttp/accepts#readme
 ajv | MIT | https://ajv.js.org
 altcha | MIT | https://altcha.org
@@ -253,6 +259,7 @@ anynum | MIT | https://github.com/NaturalIntelligence/anynum#readme
 append-field | MIT | https://github.com/LinusU/node-append-field#readme
 aria-hidden | MIT | https://github.com/theKashey/aria-hidden#readme
 assertion-error | MIT | https://github.com/chaijs/assertion-error#readme
+ast-v8-to-istanbul | MIT | https://github.com/AriPerkkio/ast-v8-to-istanbul
 async | MIT | https://caolan.github.io/async/
 aws-ssl-profiles | MIT | https://github.com/mysqljs/aws-ssl-profiles#readme
 bail | MIT | https://github.com/wooorm/bail#readme
@@ -267,12 +274,10 @@ bowser | MIT | https://github.com/bowser-js/bowser
 braces | MIT | https://github.com/micromatch/braces
 browser-or-node | MIT | https://github.com/flexdinesh/browser-or-node#readme
 buffer-crc32 | MIT | https://github.com/brianloveswords/buffer-crc32
-buffer-from | MIT | https://github.com/LinusU/buffer-from#readme
 buffer-image-size | MIT | https://github.com/evidentpoint/buffer-image-size#readme
 busboy | MIT | https://github.com/mscdex/busboy#readme
 bytes | MIT | https://github.com/visionmedia/bytes.js#readme
 c12 | MIT | https://github.com/unjs/c12#readme
-cac | MIT | https://github.com/egoist/cac#readme
 call-bind-apply-helpers | MIT | https://github.com/ljharb/call-bind-apply-helpers#readme
 call-bound | MIT | https://github.com/ljharb/call-bound#readme
 ccount | MIT | https://github.com/wooorm/ccount#readme
@@ -282,7 +287,6 @@ character-entities-html4 | MIT | https://github.com/wooorm/character-entities-ht
 character-entities-legacy | MIT | https://github.com/wooorm/character-entities-legacy#readme
 character-reference-invalid | MIT | https://github.com/wooorm/character-reference-invalid#readme
 chart.js | MIT | https://www.chartjs.org
-check-error | MIT | https://github.com/chaijs/check-error#readme
 chokidar | MIT | https://github.com/paulmillr/chokidar
 chromium-bidi | Apache-2.0 | https://github.com/GoogleChromeLabs/chromium-bidi#readme
 class-transformer | MIT | https://github.com/typestack/class-transformer#readme
@@ -293,10 +297,10 @@ clsx | MIT | https://github.com/lukeed/clsx#readme
 color-convert | MIT | https://github.com/Qix-/color-convert#readme
 color-name | MIT | https://github.com/colorjs/color-name
 comma-separated-tokens | MIT | https://github.com/wooorm/comma-separated-tokens#readme
-concat-stream | MIT | https://github.com/maxogden/concat-stream#readme
 confbox | MIT | https://github.com/unjs/confbox#readme
 content-disposition | MIT | https://github.com/jshttp/content-disposition#readme
 content-type | MIT | https://github.com/jshttp/content-type#readme
+convert-source-map | MIT | https://github.com/thlorenz/convert-source-map
 cookie | MIT | https://github.com/jshttp/cookie#readme
 cookie-parser | MIT | https://github.com/expressjs/cookie-parser#readme
 cookie-signature | MIT | https://github.com/visionmedia/node-cookie-signature#readme
@@ -322,7 +326,6 @@ decimal.js | MIT | https://github.com/MikeMcl/decimal.js#readme
 decimal.js-light | MIT | https://github.com/MikeMcl/decimal.js-light#readme
 decode-named-character-reference | MIT | https://github.com/wooorm/decode-named-character-reference#readme
 decode-uri-component | MIT | https://github.com/SamVerschueren/decode-uri-component#readme
-deep-eql | MIT | https://github.com/chaijs/deep-eql#readme
 deepmerge-ts | BSD-3-Clause | https://github.com/RebeccaStevens/deepmerge-ts#readme
 defu | MIT | https://github.com/unjs/defu#readme
 denque | Apache-2.0 | https://docs.page/invertase/denque
@@ -391,6 +394,7 @@ graceful-fs | ISC | https://github.com/isaacs/node-graceful-fs#readme
 grammex | MIT | https://github.com/fabiospampinato/grammex#readme
 graphmatch | MIT | https://github.com/fabiospampinato/graphmatch#readme
 happy-dom | MIT | https://github.com/capricorn86/happy-dom
+has-flag | MIT | https://github.com/sindresorhus/has-flag#readme
 has-symbols | MIT | https://github.com/ljharb/has-symbols#readme
 hash-wasm | MIT | https://github.com/Daninet/hash-wasm#readme
 hasown | MIT | https://github.com/inspect-js/hasOwn#readme
@@ -398,6 +402,7 @@ hast-util-to-jsx-runtime | MIT | https://github.com/syntax-tree/hast-util-to-jsx
 hast-util-whitespace | MIT | https://github.com/syntax-tree/hast-util-whitespace#readme
 hono | MIT | https://hono.dev
 html-encoding-sniffer | MIT | https://github.com/jsdom/html-encoding-sniffer#readme
+html-escaper | MIT | https://github.com/WebReflection/html-escaper
 html-parse-stringify | MIT | https://github.com/henrikjoreteg/html-parse-stringify
 html-url-attributes | MIT | https://github.com/rehypejs/rehype-minify/tree/main#readme
 http-errors | MIT | https://github.com/jshttp/http-errors#readme
@@ -425,6 +430,9 @@ is-potential-custom-element-name | MIT | https://github.com/mathiasbynens/is-pot
 is-promise | MIT | https://github.com/then/is-promise#readme
 is-property | MIT | https://github.com/mikolalysenko/is-property#readme
 isexe | ISC | https://github.com/isaacs/isexe#readme
+istanbul-lib-coverage | BSD-3-Clause | https://istanbul.js.org/
+istanbul-lib-report | BSD-3-Clause | https://istanbul.js.org/
+istanbul-reports | BSD-3-Clause | https://istanbul.js.org/
 iterare | ISC | https://github.com/felixfbecker/iterare#readme
 jiti | MIT | https://github.com/unjs/jiti#readme
 joi | BSD-3-Clause | https://github.com/hapijs/joi#readme
@@ -444,7 +452,6 @@ lodash | MIT | https://lodash.com/
 long | Apache-2.0 | https://github.com/dcodeIO/long.js#readme
 longest-streak | MIT | https://github.com/wooorm/longest-streak#readme
 loose-envify | MIT | https://github.com/zertosh/loose-envify
-loupe | MIT | https://github.com/chaijs/loupe
 lru-cache | BlueOak-1.0.0 | https://github.com/isaacs/node-lru-cache#readme
 lru.min | MIT | https://github.com/wellwelwel/lru.min#readme
 lucide-react | ISC | https://lucide.dev
@@ -452,6 +459,7 @@ luxon | MIT | https://github.com/moment/luxon#readme
 magic-string | MIT | https://github.com/Rich-Harris/magic-string#readme
 magicast | MIT | https://github.com/unjs/magicast#readme
 mailchecker | MIT | https://github.com/FGRibreau/mailchecker#readme
+make-dir | MIT | https://github.com/sindresorhus/make-dir#readme
 make-plural | Unicode-DFS-2016 | https://github.com/eemeli/make-plural#readme
 math-intrinsics | MIT | https://github.com/es-shims/math-intrinsics#readme
 mdast-util-from-markdown | MIT | https://github.com/syntax-tree/mdast-util-from-markdown#readme
@@ -506,6 +514,7 @@ nodemailer | MIT-0 | https://nodemailer.com/
 normalize-path | MIT | https://github.com/jonschlinkert/normalize-path
 object-assign | MIT | https://github.com/sindresorhus/object-assign#readme
 object-inspect | MIT | https://github.com/inspect-js/object-inspect
+obug | MIT | https://github.com/sxzz/obug#readme
 ohash | MIT | https://github.com/unjs/ohash#readme
 on-finished | MIT | https://github.com/jshttp/on-finished#readme
 once | ISC | https://github.com/isaacs/once#readme
@@ -519,7 +528,6 @@ path-expression-matcher | MIT | https://github.com/NaturalIntelligence/path-expr
 path-key | MIT | https://github.com/sindresorhus/path-key#readme
 path-to-regexp | MIT | https://github.com/pillarjs/path-to-regexp#readme
 pathe | MIT | https://github.com/unjs/pathe#readme
-pathval | MIT | https://github.com/chaijs/pathval
 pdf-lib | MIT | https://pdf-lib.js.org
 perfect-debounce | MIT | https://github.com/unjs/perfect-debounce#readme
 pg | MIT | https://github.com/brianc/node-postgres
@@ -544,17 +552,17 @@ prop-types | MIT | https://facebook.github.io/react/
 proper-lockfile | MIT | https://github.com/moxystudio/node-proper-lockfile
 property-information | MIT | https://github.com/wooorm/property-information#readme
 prosemirror-changeset | MIT | -
-prosemirror-commands | MIT | https://github.com/prosemirror/prosemirror-commands#readme
-prosemirror-dropcursor | MIT | https://github.com/prosemirror/prosemirror-dropcursor#readme
+prosemirror-commands | MIT | -
+prosemirror-dropcursor | MIT | -
 prosemirror-gapcursor | MIT | https://github.com/prosemirror/prosemirror-gapcursor#readme
-prosemirror-history | MIT | https://github.com/prosemirror/prosemirror-history#readme
+prosemirror-history | MIT | -
 prosemirror-inputrules | MIT | https://github.com/prosemirror/prosemirror-inputrules#readme
 prosemirror-keymap | MIT | https://github.com/prosemirror/prosemirror-keymap#readme
 prosemirror-model | MIT | -
 prosemirror-schema-list | MIT | https://github.com/prosemirror/prosemirror-schema-list#readme
 prosemirror-state | MIT | https://github.com/prosemirror/prosemirror-state#readme
 prosemirror-tables | MIT | https://github.com/ProseMirror/prosemirror-tables#readme
-prosemirror-transform | MIT | https://github.com/prosemirror/prosemirror-transform#readme
+prosemirror-transform | MIT | -
 prosemirror-view | MIT | -
 proxy-addr | MIT | https://github.com/jshttp/proxy-addr#readme
 punycode | MIT | https://mths.be/punycode
@@ -591,7 +599,7 @@ require-directory | MIT | https://github.com/troygoode/node-require-directory/
 require-from-string | MIT | https://github.com/floatdrop/require-from-string#readme
 reselect | MIT | https://github.com/reduxjs/reselect#readme
 retry | MIT | https://github.com/tim-kos/node-retry
-rollup | MIT | https://rollupjs.org/
+rolldown | MIT | https://rolldown.rs/
 rope-sequence | MIT | https://github.com/marijnh/rope-sequence#readme
 rou3 | MIT | https://github.com/h3js/rou3#readme
 router | MIT | https://github.com/pillarjs/router#readme
@@ -602,6 +610,7 @@ safer-buffer | MIT | https://github.com/ChALkeR/safer-buffer#readme
 sax | BlueOak-1.0.0 | https://github.com/isaacs/sax-js#readme
 saxes | ISC | https://github.com/lddubeau/saxes#readme
 scheduler | MIT | https://react.dev/
+semver | ISC | https://github.com/npm/node-semver#readme
 send | MIT | https://github.com/pillarjs/send#readme
 seq-queue | MIT | https://github.com/changchang/seq-queue
 serve-static | MIT | https://github.com/expressjs/serve-static#readme
@@ -634,7 +643,6 @@ string-width | MIT | https://github.com/sindresorhus/string-width#readme
 string_decoder | MIT | https://github.com/nodejs/string_decoder
 stringify-entities | MIT | https://github.com/wooorm/stringify-entities#readme
 strip-ansi | MIT | https://github.com/chalk/strip-ansi#readme
-strip-literal | MIT | https://github.com/antfu/strip-literal#readme
 stripe | MIT | https://github.com/stripe/stripe-node
 strnum | MIT | https://github.com/NaturalIntelligence/strnum#readme
 strtok3 | MIT | https://github.com/Borewit/strtok3#readme
@@ -647,9 +655,7 @@ tiny-invariant | MIT | https://github.com/alexreardon/tiny-invariant#readme
 tinybench | MIT | https://github.com/tinylibs/tinybench#readme
 tinyexec | MIT | https://github.com/tinylibs/tinyexec#readme
 tinyglobby | MIT | https://superchupu.dev/tinyglobby
-tinypool | MIT | https://github.com/tinylibs/tinypool#readme
 tinyrainbow | MIT | https://github.com/tinylibs/tinyrainbow#readme
-tinyspy | MIT | https://github.com/tinylibs/tinyspy#readme
 tldts | MIT | https://github.com/remusao/tldts#readme
 tldts-core | MIT | https://github.com/remusao/tldts#readme
 to-regex-range | MIT | https://github.com/micromatch/to-regex-range
@@ -664,7 +670,6 @@ tslib | 0BSD | https://www.typescriptlang.org/
 tsx | MIT | https://tsx.hirok.io
 type-is | MIT | https://github.com/jshttp/type-is#readme
 typed-query-selector | MIT | https://github.com/g-plane/typed-query-selector#readme
-typedarray | MIT | https://github.com/substack/typedarray
 typescript | Apache-2.0 | https://www.typescriptlang.org/
 uid | MIT | https://github.com/lukeed/uid#readme
 uint8array-extras | MIT | https://github.com/sindresorhus/uint8array-extras#readme
@@ -688,8 +693,7 @@ vfile | MIT | https://github.com/vfile/vfile#readme
 vfile-message | MIT | https://github.com/vfile/vfile-message#readme
 victory-vendor | MIT AND ISC | https://commerce.nearform.com/open-source/victory
 vite | MIT | https://vite.dev
-vite-node | MIT | https://github.com/vitest-dev/vitest/blob/main/packages/vite-node#readme
-vitest | MIT | https://github.com/vitest-dev/vitest#readme
+vitest | MIT | https://vitest.dev
 void-elements | MIT | https://github.com/jadejs/void-elements
 w3c-keyname | MIT | https://github.com/marijnh/w3c-keyname#readme
 w3c-xmlserializer | MIT | https://github.com/jsdom/w3c-xmlserializer#readme
