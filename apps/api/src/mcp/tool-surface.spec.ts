@@ -179,14 +179,15 @@ describe("surface d'outils MCP figée (MCP-03, D-11)", () => {
     }
   });
 
-  it("annotations exactes : écritures destructiveHint vrai, lectures readOnlyHint vrai, rien d'ouvert sur le monde", async () => {
+  it("annotations exactes : écritures destructiveHint vrai, lectures readOnlyHint vrai, seule la génération IA ouverte sur le monde", async () => {
     for (const tool of await listTools(fullKey)) {
       if (WRITE_TOOLS.has(tool.name)) {
         expect(tool.annotations, tool.name).toEqual({
           readOnlyHint: false,
           destructiveHint: true,
           idempotentHint: false,
-          openWorldHint: false,
+          // Seul outil qui appelle le fournisseur IA de l'organisation.
+          openWorldHint: tool.name === "generate_proposal_draft",
         });
       } else {
         expect(tool.annotations, tool.name).toEqual({ readOnlyHint: true, openWorldHint: false });

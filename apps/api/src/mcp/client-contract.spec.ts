@@ -126,13 +126,13 @@ describe("contrat client MCP (MCP-01, MCP-03)", () => {
 
     for (const tool of tools) {
       // Les outils d'écriture (plan 15) ont leur propre instantané dans tool-surface.spec.ts : ici, aucune lecture
-      // ne perd son readOnlyHint et aucun outil ne sort du monde fermé de Nolvi.
+      // ne perd son readOnlyHint et seule la génération IA (fournisseur de l'organisation) sort du monde fermé de Nolvi.
       if (WRITE_TOOL_NAMES.has(tool.name)) {
         expect(tool.annotations?.readOnlyHint, `${tool.name} readOnlyHint`).toBe(false);
       } else {
         expect(tool.annotations?.readOnlyHint, `${tool.name} readOnlyHint`).toBe(true);
       }
-      expect(tool.annotations?.openWorldHint, `${tool.name} openWorldHint`).toBe(false);
+      expect(tool.annotations?.openWorldHint, `${tool.name} openWorldHint`).toBe(tool.name === "generate_proposal_draft");
       expect(tool.description?.trim(), `${tool.name} description`).toBeTruthy();
       const properties = tool.inputSchema.properties ?? {};
       for (const [name, schema] of Object.entries(properties)) {
