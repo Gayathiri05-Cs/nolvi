@@ -34,4 +34,7 @@ def embed_facturx(base_pdfa: bytes, cii_xml: bytes) -> bytes:
         afrelationship="Alternative",
         check_xsd=True,
         check_schematron=False,
+        # factur-x >= 7 flate-compresses the XMP stream by default; veraPDF -f 3b then rejects
+        # some files ("metadata stream serialized incorrectly"). Plain XMP, as with 5.1.
+        xmp_compression=False,
     )
