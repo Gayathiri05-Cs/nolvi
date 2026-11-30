@@ -236,7 +236,8 @@ and tested.
 - Multi-tenant foundation (Better Auth organizations, row-level `orgId` scoping at
   the ORM, RBAC, cross-org negative tests).
 
-[Unreleased]: https://github.com/nolvihq/nolvi/compare/v1.3.2...HEAD
+[Unreleased]: https://github.com/nolvihq/nolvi/compare/v1.3.3...HEAD
+[1.3.3]: https://github.com/nolvihq/nolvi/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/nolvihq/nolvi/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/nolvihq/nolvi/compare/v1.3...v1.3.1
 [1.3.0]: https://github.com/nolvihq/nolvi/compare/v1.2...v1.3
