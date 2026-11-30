@@ -8,9 +8,9 @@
     "auth:migrate": "tsx src/migrate-cli.ts"
   },
   "dependencies": {
-    "@better-auth/oauth-provider": "1.6.18",
+    "@better-auth/oauth-provider": "1.7.28",
     "altcha-lib": "2.9.0",
-    "better-auth": "1.6.18",
+    "better-auth": "1.7.28",
     "mailchecker": "6.0.21",
     "pg": "8.21.0"
   },

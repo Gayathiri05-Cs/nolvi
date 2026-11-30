@@ -20,6 +20,19 @@ const CHATGPT_PATH_PREFIX = "/connector/oauth/";
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
 const REGISTER_PATH = "/oauth2/register";
+// 1.7 accepte sans compte des métadonnées que 1.6 ignorait : le serveur irait lui-même appeler `backchannel_logout_uri`
+// à la déconnexion et lire `jwks_uri` (sortie réseau commandée par un anonyme). Les connecteurs n'en ont pas besoin.
+const REFUSED_METADATA_FIELDS = [
+  "backchannel_logout_uri",
+  "backchannel_logout_session_required",
+  "jwks",
+  "jwks_uri",
+  "software_statement",
+  "post_logout_redirect_uris",
+  "subject_type",
+  "resources",
+] as const;
+const ALLOWED_AUTH_METHODS: ReadonlySet<string> = new Set(["none", "client_secret_basic", "client_secret_post"]);
 const ALLOWED_SCOPES: ReadonlySet<string> = new Set(MCP_SCOPES);
 
 export interface RegistrationRefusal {
@@ -70,6 +83,17 @@ export function isAllowedRedirectUri(uri: string, extra: string[]): boolean {
 export function validateRegistrationBody(body: unknown, extra: string[], locale: AuthLocale = "fr"): RegistrationRefusal | null {
   if (body === null || typeof body !== "object") return null;
   const { redirect_uris: redirectUris, scope } = body as { redirect_uris?: unknown; scope?: unknown };
+  const fields = body as Record<string, unknown>;
+
+  const refusedField =
+    REFUSED_METADATA_FIELDS.find((field) => fields[field] !== undefined && fields[field] !== null) ??
+    (fields.dpop_bound_access_tokens === true ? "dpop_bound_access_tokens" : undefined) ??
+    (typeof fields.token_endpoint_auth_method === "string" && !ALLOWED_AUTH_METHODS.has(fields.token_endpoint_auth_method)
+      ? "token_endpoint_auth_method"
+      : undefined);
+  if (refusedField !== undefined) {
+    return { error: "invalid_client_metadata", description: authMessage(locale, "OAUTH_METADATA_REFUSED", { field: refusedField }) };
+  }
 
   if (Array.isArray(redirectUris)) {
     const refused = redirectUris.some((uri) => typeof uri !== "string" || !isAllowedRedirectUri(uri, extra));

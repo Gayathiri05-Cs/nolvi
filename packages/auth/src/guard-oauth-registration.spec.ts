@@ -87,6 +87,30 @@ describe("validateRegistrationBody", () => {
     expect(validateRegistrationBody({ ...valid, scope: "openid" }, [])).toMatchObject({ error: "invalid_client_metadata" });
   });
 
+  it.each([
+    ["backchannel_logout_uri", { backchannel_logout_uri: "https://evil.test/logout" }],
+    ["jwks_uri", { jwks_uri: "https://evil.test/jwks.json" }],
+    ["jwks", { jwks: { keys: [] } }],
+    ["software_statement", { software_statement: "eyJ" }],
+    ["post_logout_redirect_uris", { post_logout_redirect_uris: ["https://evil.test/bye"] }],
+    ["subject_type", { subject_type: "pairwise" }],
+    ["resources", { resources: ["https://evil.test/api"] }],
+    ["dpop_bound_access_tokens", { dpop_bound_access_tokens: true }],
+    ["token_endpoint_auth_method", { token_endpoint_auth_method: "private_key_jwt" }],
+  ])("refuse la métadonnée %s en invalid_client_metadata (sortie réseau ou politique serveur)", (field, extra) => {
+    expect(validateRegistrationBody({ ...valid, ...extra }, [])).toMatchObject({ error: "invalid_client_metadata" });
+    expect(validateRegistrationBody({ ...valid, ...extra }, [], "en")?.description).toContain(field);
+  });
+
+  it("accepte les métadonnées d'un connecteur ordinaire", () => {
+    expect(
+      validateRegistrationBody(
+        { ...valid, client_name: "Claude", token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], dpop_bound_access_tokens: false },
+        [],
+      ),
+    ).toBeNull();
+  });
+
   it("refuse en anglais avec le même code quand la langue est en (I18N-01)", () => {
     expect(validateRegistrationBody({ ...valid, redirect_uris: ["https://evil.test/cb"] }, [], "en")).toEqual({
       error: "invalid_redirect_uri",

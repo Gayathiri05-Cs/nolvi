@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Better Auth and `@better-auth/oauth-provider` 1.6.18 become 1.7.28. The database migration only adds tables and
+  columns, existing accounts and already connected assistants keep working: see `UPGRADE.md`, section "Better Auth 1.7".
 - API keys start with `nolvi_live_` instead of `ksl_live_`. Keys created before are refused: see `UPGRADE.md`,
   section "API key prefix".
 - The API, web and portal images build and run on Node 24 (LTS) instead of Node 22, and CI runs on Node 24:

@@ -63,6 +63,9 @@ export interface BootTestAppOptions {
   port?: number;
   // Origine publique du web (UAT Playwright) : liens de paiement et baseURL Better Auth. Défaut : http://localhost.
   publicOrigin?: string;
+  // Pose un état hérité entre `migrate deploy` et la migration Better Auth (spec de mise à niveau : base au schéma d'une
+  // version antérieure de Better Auth, avec ses données). Reçoit l'URL de la base ; appelé une seule fois, avant tout import de @nolvi/auth.
+  legacyDatabase?: (databaseUrl: string) => Promise<void>;
 }
 
 // Crons de la facturation électronique, arrêtés dans toute app de test : ils tournent chaque minute et
@@ -134,6 +137,7 @@ export async function bootTestApp(opts: BootTestAppOptions = {}): Promise<Booted
   // 1. migrate deploy D'ABORD (migrations versionnées, D-11) : crée `organization` (miroir des
   //    colonnes canoniques Better Auth) + OrgNote + FK.
   applyMigrations(pg.uri);
+  await opts.legacyDatabase?.(pg.uri);
 
   // 2. PUIS Better Auth migrate (ADDITIF) : crée user/session/account/member/invitation/verification
   //    ; voit `organization` déjà complète et ne la touche pas (toBeCreated/toBeAdded uniquement).
