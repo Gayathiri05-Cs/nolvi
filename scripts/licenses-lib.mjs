@@ -27,6 +27,8 @@ const ALLOWED_LICENSES = [
   "HPND",
   "PostgreSQL",
   "WTFPL",
+  // Domaine public déclaré sans texte SPDX (iso4217) : aucune obligation, accepté seulement via une surcharge nommée.
+  "LicenseRef-Public-Domain",
   // Données (caniuse-lite, dev uniquement) : attribution requise, notée dans THIRD_PARTY_NOTICES.
   "CC-BY-4.0",
   // Copyleft de fichier : permis tel quel, sans modification.
@@ -211,12 +213,18 @@ export function validateOverrides(overrides) {
 }
 
 // Clés en minuscules. saxonche : le paquet PyPI n'a aucune métadonnée de licence, Saxonica documente SaxonC-HE sous
-// MPL-2.0 (page produit relue le 2026-11-29).
+// MPL-2.0 (page produit relue le 2026-11-29). iso4217 (dépendance de factur-x 7) : classifier « License :: Public Domain »
+// sans identifiant SPDX, le fichier LICENSE du dépôt dit seulement « Distributed under Public Domain » (relu le 2026-11-30).
 export const OVERRIDES = validateOverrides({
   saxonche: {
     license: "MPL-2.0",
     reason: "PyPI metadata carries no licence field; Saxonica documents SaxonC-HE (the saxonche wheel) as MPL-2.0",
     source: "https://www.saxonica.com/saxon-c/index.xml",
+  },
+  iso4217: {
+    license: "LicenseRef-Public-Domain",
+    reason: "PyPI classifier is 'License :: Public Domain' with no SPDX id; the repository LICENSE reads 'Distributed under Public Domain'",
+    source: "https://github.com/dahlia/iso4217/blob/main/LICENSE",
   },
 });
 
