@@ -23,11 +23,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from facturx import get_xml_from_pdf, xml_check_schematron
+from facturx import get_xml_from_pdf
 from fastapi.testclient import TestClient
 from pypdf import PdfReader
 
 from app.main import app
+from app.schematron import xml_check_schematron
 
 OUT_DIR = Path(__file__).parent / "out"
 FORBIDDEN_PROFILES = ("MINIMUM", "BASIC WL", "BASIC", "EXTENDED")

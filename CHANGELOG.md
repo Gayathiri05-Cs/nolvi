@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   section "API key prefix".
 - The API, web and portal images build and run on Node 24 (LTS) instead of Node 22, and CI runs on Node 24:
   see `UPGRADE.md`, section "Node 24 images".
+- The Factur-X service uses factur-x 7. The EN16931 schematron still runs inside the service (saxonche), with no
+  external Saxon server: factur-x 7 would otherwise skip the business rules silently.
 
 ## [1.3.1] - 2026-11-29
 

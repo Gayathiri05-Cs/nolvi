@@ -369,6 +369,18 @@ describe("classifyPython (D-09)", () => {
     expect(licence).toBe("MPL-2.0");
     expect(effectiveLicense("saxonche", "")).toBe("MPL-2.0");
   });
+
+  it("accepte iso4217 (domaine public) par sa surcharge nommée, pas par son classifier", () => {
+    // Act
+    const parClassifier = classifyPython(dist({ name: "autre-paquet", classifiers: ["License :: Public Domain"] }));
+    const parSurcharge = classifyPython(dist({ name: "iso4217", classifiers: ["License :: Public Domain"] }));
+
+    // Assert
+    expect(evaluateExpression(parClassifier).allowed).toBe(false);
+    expect(parSurcharge).toBe("LicenseRef-Public-Domain");
+    expect(evaluateExpression(parSurcharge).allowed).toBe(true);
+    expect(OVERRIDES["iso4217"].source).toMatch(/^https:\/\/github\.com\/dahlia\/iso4217\//);
+  });
 });
 
 describe("renderNoticesSection pour Python", () => {

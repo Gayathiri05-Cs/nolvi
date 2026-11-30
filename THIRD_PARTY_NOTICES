@@ -724,6 +724,7 @@ anyio | MIT | https://github.com/agronholm/anyio
 brotli | MIT | https://github.com/google/brotli
 certifi | MPL-2.0 | https://github.com/certifi/python-certifi
 cffi | MIT | https://github.com/python-cffi/cffi
+charset-normalizer | MIT | https://github.com/jawah/charset_normalizer
 click | BSD-3-Clause | https://github.com/pallets/click/
 cssselect2 | BSD | https://doc.courtbouillon.org/cssselect2/
 factur-x | BSD | https://github.com/akretion/factur-x
@@ -735,9 +736,11 @@ httptools | MIT | https://github.com/MagicStack/httptools
 httpx | BSD | https://github.com/encode/httpx
 idna | BSD-3-Clause | https://github.com/kjd/idna
 iniconfig | MIT | https://github.com/pytest-dev/iniconfig
+iso4217 | LicenseRef-Public-Domain | https://github.com/dahlia/iso4217
 Jinja2 | BSD | https://github.com/pallets/jinja/
 lxml | BSD-3-Clause | https://lxml.de/
 MarkupSafe | BSD-3-Clause | https://github.com/pallets/markupsafe/
+opentelemetry-api | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-api
 packaging | Apache-2.0 OR BSD-2-Clause | https://github.com/pypa/packaging
 pillow | MIT-CMU | https://python-pillow.github.io
 pluggy | MIT | -
@@ -753,12 +756,14 @@ pytest-asyncio | Apache-2.0 | https://github.com/pytest-dev/pytest-asyncio
 python-dotenv | BSD-3-Clause | https://github.com/theskumar/python-dotenv
 python-stdnum | LGPL-2.0-or-later | https://arthurdejong.org/python-stdnum/
 PyYAML | MIT | https://pyyaml.org/
+requests | Apache-2.0 | https://github.com/psf/requests
 saxonche | MPL-2.0 | https://www.saxonica.com/saxon-c/index.xml
 starlette | BSD-3-Clause | https://github.com/Kludex/starlette
 tinycss2 | BSD | https://www.courtbouillon.org/tinycss2
 tinyhtml5 | MIT | https://github.com/CourtBouillon/tinyhtml5
 typing-inspection | MIT | https://github.com/pydantic/typing-inspection
 typing_extensions | PSF-2.0 | https://github.com/python/typing_extensions
+urllib3 | MIT | https://github.com/urllib3/urllib3
 uvicorn | BSD-3-Clause | https://uvicorn.dev/
 uvloop | Apache-2.0 OR MIT | https://github.com/MagicStack/uvloop
 watchfiles | MIT | https://github.com/samuelcolvin/watchfiles

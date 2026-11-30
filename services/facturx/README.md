@@ -15,9 +15,11 @@ payload -> WeasyPrint (base PDF/A-3b) -> factur-x embed (CII + XMP) -> veraPDF -
 ```
 
 - Base PDF/A-3b: **WeasyPrint 69** (`pdf_variant="pdf/a-3b"`), no attachments.
-- Embed: **factur-x 5.1** `generate_from_binary(level="en16931", afrelationship="Alternative")`.
-- Validation: `check_schematron=True` (saxonche) **in-process** + `verapdf -f 3b`
-  as a real subprocess gate.
+- Embed: **factur-x 7** `generate_from_binary(level="en16931", afrelationship="Alternative")`.
+- Validation: the EN16931 schematron runs **in-process** with saxonche (`app/schematron.py`,
+  the XSLT shipped in the factur-x package, no network), then `verapdf -f 3b` as a real
+  subprocess gate. The library's own schematron check stays off: since factur-x 6 it needs
+  an external Saxon server and skips the rules silently without one.
 - Fallback (OQ-1): if WeasyPrint fails veraPDF, `FACTURX_BASE_ENGINE=ghostscript`
   routes the base through `gs -dPDFA=3`.
 

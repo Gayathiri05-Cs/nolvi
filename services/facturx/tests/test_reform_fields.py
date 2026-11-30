@@ -10,11 +10,12 @@ from typing import Any
 
 import pytest
 from pydantic import ValidationError
-from facturx import xml_check_schematron, xml_check_xsd
+from facturx import xml_check_xsd
 from lxml import etree
 
 from app.cii import build_cii_xml, parse_cii
 from app.models import InvoicePayload
+from app.schematron import xml_check_schematron
 from tests.conftest import REFORM_FIXTURE_IDS
 
 NS = {

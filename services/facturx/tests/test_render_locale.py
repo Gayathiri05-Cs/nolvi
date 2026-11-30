@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from facturx import get_xml_from_pdf, xml_check_schematron
+from facturx import get_xml_from_pdf
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
@@ -17,6 +17,7 @@ from app.cii import build_cii_xml
 from app.main import app
 from app.models import InvoicePayload
 from app.render import render_html
+from app.schematron import xml_check_schematron
 
 
 def _html(payload: dict[str, Any]) -> str:
