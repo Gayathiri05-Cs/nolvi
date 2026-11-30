@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { basePrisma } from "@nolvi/db";
-import { resolveInstanceConfig, type InstanceConfig, type PublicSignupConfigDto } from "@nolvi/shared";
+import { resolveDemoAccount, resolveInstanceConfig, type InstanceConfig, type PublicSignupConfigDto } from "@nolvi/shared";
 
 // Configuration d'instance de la phase 4 : une seule définition de « configuré » (RESEARCH Pitfall 8),
 // relue sur process.env à chaque appel (les specs changent une valeur entre deux requêtes ; en production
@@ -32,6 +32,7 @@ export class InstanceConfigService {
       termsVersion: config.legalVersions.terms,
       privacyVersion: config.legalVersions.privacy,
       ai: config.ai.provider !== null ? { provider: config.ai.provider, region: config.ai.region } : null,
+      demoAccount: resolveDemoAccount(process.env),
     };
   }
 }

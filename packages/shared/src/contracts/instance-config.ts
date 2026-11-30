@@ -243,6 +243,17 @@ function resolveProcessor(env: Env, key: ProcessorKey): ProcessorEnv[ProcessorKe
   };
 }
 
+/**
+ * Compte de démonstration d'une instance publique : DEMO_ACCOUNT_EMAIL et DEMO_ACCOUNT_PASSWORD, tous deux requis.
+ * Absent (null) par défaut. Ces identifiants sont publics par construction (instance de démo remise à zéro) :
+ * ne jamais y mettre un vrai compte.
+ */
+export function resolveDemoAccount(env: Env): { email: string; password: string } | null {
+  const email = nonBlank(env.DEMO_ACCOUNT_EMAIL);
+  const password = nonBlank(env.DEMO_ACCOUNT_PASSWORD);
+  return email !== null && password !== null ? { email, password } : null;
+}
+
 export function resolveInstanceConfig(env: Env): InstanceConfig {
   const signupMode: SignupMode = nonBlank(env.SIGNUP_MODE)?.toLowerCase() === "open" ? "open" : "closed";
   const isOpen = signupMode === "open";

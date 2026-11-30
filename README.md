@@ -5,6 +5,8 @@
 **The open-source OS for agencies and freelancers.** CRM, proposals, projects, time tracking and invoicing in one
 self-hostable application, built for French and EU compliance.
 
+**Live demo:** <https://nolvi.solidscale.tech>, account `demo@example.com` / `NolviDemo2026` (data reset every night).
+
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 ![Monorepo: Nx](https://img.shields.io/badge/monorepo-Nx-143055)
 ![Backend: NestJS](https://img.shields.io/badge/backend-NestJS-e0234e)

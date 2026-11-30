@@ -11,6 +11,7 @@ const URL_PATH = "/api/public/signup-config";
 const DTO_KEYS = [
   "ai",
   "captchaEnabled",
+  "demoAccount",
   "firstAccount",
   "mode",
   "privacyVersion",
@@ -29,6 +30,8 @@ const TOUCHED_ENV = [
   "LEGAL_TERMS_VERSION",
   "LEGAL_PRIVACY_VERSION",
   "INSTALL_CODE",
+  "DEMO_ACCOUNT_EMAIL",
+  "DEMO_ACCOUNT_PASSWORD",
 ];
 
 describe("GET /api/public/signup-config", () => {
@@ -67,6 +70,7 @@ describe("GET /api/public/signup-config", () => {
       termsVersion: DEFAULT_LEGAL_VERSION,
       privacyVersion: DEFAULT_LEGAL_VERSION,
       ai: null,
+      demoAccount: null,
     });
     expect(Object.keys(body).sort()).toEqual(DTO_KEYS);
     expect(JSON.stringify(body)).not.toContain("SECRETCODE");
@@ -135,5 +139,18 @@ describe("GET /api/public/signup-config", () => {
 
     expect(body.termsVersion).toBe("2026-12-01");
     expect(body.privacyVersion).toBe(DEFAULT_LEGAL_VERSION);
+  });
+
+  it("expose le compte de démonstration seulement quand les deux variables sont renseignées", async () => {
+    process.env.DEMO_ACCOUNT_EMAIL = "demo@example.com";
+    delete process.env.DEMO_ACCOUNT_PASSWORD;
+    expect((await readConfig()).body.demoAccount).toBeNull();
+
+    process.env.DEMO_ACCOUNT_PASSWORD = "NolviDemo2026";
+    expect((await readConfig()).body.demoAccount).toEqual({ email: "demo@example.com", password: "NolviDemo2026" });
+
+    delete process.env.DEMO_ACCOUNT_EMAIL;
+    delete process.env.DEMO_ACCOUNT_PASSWORD;
+    expect((await readConfig()).body.demoAccount).toBeNull();
   });
 });

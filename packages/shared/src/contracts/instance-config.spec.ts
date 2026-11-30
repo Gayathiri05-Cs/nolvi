@@ -12,6 +12,7 @@ import {
   quotaPeriod,
   quotaResetAt,
   resolveAiProviderSettings,
+  resolveDemoAccount,
   resolveInstanceConfig,
 } from "./instance-config";
 
@@ -89,6 +90,22 @@ describe("isConfiguredValue", () => {
   it("accepte une vraie valeur", () => {
     expect(isConfiguredValue("sk_live_51Hreal")).toBe(true);
     expect(isConfiguredValue("xxxy")).toBe(true);
+  });
+});
+
+describe("resolveDemoAccount", () => {
+  it("renvoie null par défaut, avec une seule des deux variables ou avec des valeurs vides", () => {
+    expect(resolveDemoAccount({})).toBeNull();
+    expect(resolveDemoAccount({ DEMO_ACCOUNT_EMAIL: "demo@example.com" })).toBeNull();
+    expect(resolveDemoAccount({ DEMO_ACCOUNT_PASSWORD: "secret" })).toBeNull();
+    expect(resolveDemoAccount({ DEMO_ACCOUNT_EMAIL: "  ", DEMO_ACCOUNT_PASSWORD: "" })).toBeNull();
+  });
+
+  it("renvoie le compte quand les deux variables sont renseignées", () => {
+    expect(resolveDemoAccount({ DEMO_ACCOUNT_EMAIL: " demo@example.com ", DEMO_ACCOUNT_PASSWORD: "NolviDemo2026" })).toEqual({
+      email: "demo@example.com",
+      password: "NolviDemo2026",
+    });
   });
 });
 

@@ -15,6 +15,9 @@ Pre-launch release: wording fixes and load protection.
 - `PDF_MAX_CONCURRENCY` (default 2) limits the PDFs rendered at the same time (proposals and invoices); the others
   wait their turn instead of exhausting the memory of the container.
 
+- `DEMO_ACCOUNT_EMAIL` and `DEMO_ACCOUNT_PASSWORD` (empty by default) show a demo account box on the sign-in page of a
+  public demo instance. Runtime setting, no rebuild: the release images stay generic.
+
 ### Changed
 - The monthly quotas `QUOTA_AI_PER_MONTH` and `QUOTA_PDF_PER_MONTH` are documented as applying in closed mode too when
   set explicitly (an end-to-end test now covers it). Unset values keep their behaviour.
