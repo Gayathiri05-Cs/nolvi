@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PDF_MAX_CONCURRENCY, RenderLimiter, resolvePdfMaxConcurrency } from "./render-limiter";
+import {
+  DEFAULT_PDF_MAX_CONCURRENCY,
+  RenderLimiter,
+  RenderQueueFullError,
+  resolvePdfMaxConcurrency,
+} from "./render-limiter";
 
 function deferred(): { promise: Promise<void>; resolve: () => void } {
   let resolve!: () => void;
@@ -67,5 +72,22 @@ describe("RenderLimiter", () => {
     const limiter = new RenderLimiter(1);
     await expect(limiter.run(() => Promise.reject(new Error("rendu en échec")))).rejects.toThrow("rendu en échec");
     await expect(limiter.run(async () => "suite")).resolves.toBe("suite");
+  });
+
+  it("refuse tout de suite un rendu quand la file d'attente est pleine", async () => {
+    const limiter = new RenderLimiter(1, 1);
+    const gate = deferred();
+    const running = limiter.run(() => gate.promise);
+    const queued = limiter.run(async () => "en file");
+    await expect(limiter.run(async () => "de trop")).rejects.toBeInstanceOf(RenderQueueFullError);
+    gate.resolve();
+    await running;
+    await expect(queued).resolves.toBe("en file");
+    await expect(limiter.run(async () => "après")).resolves.toBe("après");
+  });
+
+  it("refuse une file d'attente invalide", () => {
+    expect(() => new RenderLimiter(1, -1)).toThrow();
+    expect(() => new RenderLimiter(1, 1.5)).toThrow();
   });
 });

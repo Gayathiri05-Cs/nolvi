@@ -1,11 +1,11 @@
-import { Injectable, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
+import { Injectable, OnModuleDestroy, OnModuleInit, ServiceUnavailableException } from "@nestjs/common";
 import puppeteer, { type Browser } from "puppeteer";
 import { generateHTML } from "@tiptap/html";
 import { PROPOSAL_EXTENSIONS } from "@nolvi/shared";
 import type { QuoteLineDto, VatTotalsDto } from "@nolvi/shared";
 import { wrapTemplate, type PdfTemplateLine } from "./pdf-template";
 import { pdfFormatters, type PdfLocale } from "./pdf.i18n";
-import { RenderLimiter, resolvePdfMaxConcurrency } from "./render-limiter";
+import { RenderLimiter, RenderQueueFullError, resolvePdfMaxConcurrency } from "./render-limiter";
 
 // PdfService — rend une proposition en PDF FIDÈLE à l'éditeur (PROP-07).
 //
@@ -100,16 +100,23 @@ export class PdfService implements OnModuleInit, OnModuleDestroy {
       throw new Error("PdfService: browser non initialisé (onModuleInit non appelé).");
     }
     const browser = this.browser;
-    return this.limiter.run(async () => {
-      const page = await browser.newPage();
-      try {
-        // HTML autonome inline (CSS inline, aucune ressource réseau) -> "load" suffit (Pitfall 3).
-        await page.setContent(html, { waitUntil: "load" });
-        const pdf = await page.pdf({ format: "A4", printBackground: true });
-        return Buffer.from(pdf);
-      } finally {
-        await page.close();
+    try {
+      return await this.limiter.run(async () => {
+        const page = await browser.newPage();
+        try {
+          // HTML autonome inline (CSS inline, aucune ressource réseau) -> "load" suffit (Pitfall 3).
+          await page.setContent(html, { waitUntil: "load" });
+          const pdf = await page.pdf({ format: "A4", printBackground: true });
+          return Buffer.from(pdf);
+        } finally {
+          await page.close();
+        }
+      });
+    } catch (err) {
+      if (err instanceof RenderQueueFullError) {
+        throw new ServiceUnavailableException("Trop de PDF en cours de génération, réessayez dans un instant.");
       }
-    });
+      throw err;
+    }
   }
 }
