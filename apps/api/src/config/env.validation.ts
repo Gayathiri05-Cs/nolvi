@@ -92,6 +92,7 @@ export const envValidationSchema = Joi.object({
   CAPTCHA_ENABLED: Joi.boolean().empty("").truthy("true").falsy("false").default(false),
   QUOTA_AI_PER_MONTH: Joi.number().empty("").integer().min(0).optional(),
   QUOTA_PDF_PER_MONTH: Joi.number().empty("").integer().min(0).optional(),
+  PDF_MAX_CONCURRENCY: Joi.number().empty("").integer().min(1).optional(),
   LEGAL_TERMS_FILE: Joi.string().empty("").optional(),
   LEGAL_PRIVACY_FILE: Joi.string().empty("").optional(),
   EXPORT_TTL_DAYS: Joi.number().empty("").integer().min(1).max(30).default(7),

@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Pre-launch release: wording fixes and load protection.
 
+### Added
+- `PDF_MAX_CONCURRENCY` (default 2) limits the PDFs rendered at the same time (proposals and invoices); the others
+  wait their turn instead of exhausting the memory of the container.
+
+### Changed
+- The monthly quotas `QUOTA_AI_PER_MONTH` and `QUOTA_PDF_PER_MONTH` are documented as applying in closed mode too when
+  set explicitly (an end-to-end test now covers it). Unset values keep their behaviour.
+- `generate_proposal_draft` declares `openWorldHint: true` in the MCP tool annotations: it calls the AI provider of the
+  organisation.
+
 ### Fixed
 - The signature of a proposal is described as what it is: a simple electronic signature (eIDAS SES) sealed by the
   server, with the server clock. It is not a PAdES baseline signature and carries no qualified timestamp. The public

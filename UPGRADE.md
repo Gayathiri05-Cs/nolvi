@@ -181,7 +181,8 @@ The API image is now based on `node:22-slim` (instead of `node:20-slim`). Rebuil
 | `MAIL_FROM` | none | Required as soon as `SMTP_HOST` is set |
 | `SIGNUP_MODE` | `closed` | Signup closed: the first account is opened with the installation code. `open` requires `SMTP_HOST` (otherwise the API refuses to start) |
 | `CAPTCHA_ENABLED` | `false` | No captcha on signup |
-| `QUOTA_AI_PER_MONTH`, `QUOTA_PDF_PER_MONTH` | empty | Unlimited in closed mode; 20 AI generations and 50 PDFs per month per organisation in open mode |
+| `QUOTA_AI_PER_MONTH`, `QUOTA_PDF_PER_MONTH` | empty | Unlimited in closed mode unless set (an explicit value applies in both modes); 20 AI generations and 50 PDFs per month per organisation by default in open mode |
+| `PDF_MAX_CONCURRENCY` | `2` | Maximum number of PDFs (proposals and invoices) rendered at the same time; the others wait their turn |
 | `LEGAL_TERMS_VERSION`, `LEGAL_PRIVACY_VERSION` | bundled version | Format `YYYY-MM-DD`; changing it asks every account to accept again |
 | `LEGAL_TERMS_FILE`, `LEGAL_PRIVACY_FILE` | empty | Bundled template, to be completed; otherwise the path of a Markdown file mounted in the container |
 | `EXPORT_TTL_DAYS` | `7` | Validity of the export download links, from 1 to 30 days |
