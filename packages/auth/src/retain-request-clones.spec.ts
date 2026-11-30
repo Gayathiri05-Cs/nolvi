@@ -3,20 +3,17 @@ import { runInNewContext } from "node:vm";
 import { setTimeout as sleep } from "node:timers/promises";
 import { betterAuth, type BetterAuthPlugin } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { retainRequestClones } from "./retain-request-clones";
 
-// Reproduit le 500 intermittent de l'inscription : undici 6 (Node 22) annule le flux de la requête d'origine
-// quand un clone jeté est collecté (https://github.com/nodejs/undici/issues/3353). Better-call clone la
-// requête pour lire le corps (clone jeté), puis sign-up clone la requête d'origine pour sendVerificationEmail.
-// Le GC majeur est forcé entre les deux par un hook `before` pour rendre le défaut déterministe.
+// Contexte : undici 6 (Node 22) annule le flux de la requête d'origine quand un clone jeté est collecté
+// (https://github.com/nodejs/undici/issues/3353). Better-call clone la requête pour lire le corps (clone jeté),
+// puis sign-up clone la requête d'origine pour sendVerificationEmail. Le GC majeur est forcé entre les deux par
+// un hook `before`. Avec better-auth 1.7, ce scénario forcé ne casse plus l'inscription sans le plugin, mais
+// les routes clonent toujours (cloneRequest sur sign-in, sign-up, email-verification) : le cas qui affirmait le
+// défaut est retiré, le plugin reste tant que Node 22 est accepté, et ces cas vérifient qu'il ne casse rien.
 setFlagsFromString("--expose-gc");
 const gc = runInNewContext("gc") as () => void;
-
-// Les images tournent sur Node 24 (undici 7), mais une installation depuis les sources accepte encore Node 22
-// (undici 6) : le plugin reste, et la reproduction du défaut ne s'affirme que là où il existe.
-const UNDICI_MAJOR = Number(process.versions.undici?.split(".")[0] ?? 0);
-const HAS_CLONE_DEFECT = UNDICI_MAJOR > 0 && UNDICI_MAJOR < 7;
 
 const SECRET = "retain-request-clones-spec-secret-0123456789";
 const BASE_URL = "http://localhost:3000";
@@ -74,24 +71,6 @@ function jsonPost(path: string, payload: unknown): Request {
 const signUp = (email: string) => jsonPost("/sign-up/email", { email, password: "motdepasse-solide-1", name: "Spec" });
 
 describe("retainRequestClones", () => {
-  // Better Auth journalise l'erreur 500 attendue du premier cas sur stderr, même avec logger désactivé.
-  afterEach(() => vi.restoreAllMocks());
-
-  // À supprimer avec le plugin : ce cas affirme le défaut d'undici, il n'a plus de raison d'être quand undici est corrigé.
-  it.runIf(HAS_CLONE_DEFECT)("sans le plugin : le GC d'un clone jeté casse l'inscription (le défaut est bien reproduit)", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const sentTo: string[] = [];
-    const auth = buildAuth([forceMajorGc], sentTo);
-
-    const res = await auth.handler(signUp("sans-plugin@example.test"));
-
-    expect(
-      res.status,
-      "undici ne reproduit plus le défaut du clone jeté : supprimer le plugin retainRequestClones et ce cas ensemble (04 IN-04)",
-    ).toBe(500);
-    expect(sentTo).toEqual([]);
-  });
-
   it("avec le plugin : l'inscription aboutit malgré le GC et le mail part", async () => {
     const sentTo: string[] = [];
     const auth = buildAuth([retainRequestClones, forceMajorGc], sentTo);
