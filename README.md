@@ -1,5 +1,10 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo/nolvi-logo-horizontal-light.svg">
+  <img src="docs/assets/logo/nolvi-logo-horizontal.svg" alt="Nolvi" width="320">
+</picture>
+
 # Nolvi
 
 **The open-source OS for agencies and freelancers.** CRM, proposals, projects, time tracking and invoicing in one
