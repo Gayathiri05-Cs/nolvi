@@ -178,13 +178,13 @@ describe("CLA.md : texte et parité avec le workflow (D-06, D-13)", () => {
     expect(cla).toContain("`/ee`");
   });
 
-  it("annonce en tête un brouillon en attente de relecture juridique", () => {
+  it("ne porte plus la mention de brouillon en attente de relecture juridique", () => {
     // Arrange
     const top = claLines.slice(0, 8).join("\n");
 
     // Assert
-    expect(top).toMatch(/draft/i);
-    expect(top).toMatch(/legal review/i);
+    expect(top).not.toMatch(/draft/i);
+    expect(top).not.toMatch(/legal review/i);
   });
 
   it("ne contient ni tiret long, ni référence à .planning ou private/", () => {

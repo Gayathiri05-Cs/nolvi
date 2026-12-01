@@ -1,7 +1,5 @@
 # Nolvi Contributor License Agreement
 
-> **Draft pending legal review.** This text has not been reviewed by a lawyer yet. The maintainer removes this notice once the review is done. Until then, treat the wording, and in particular the governing law, as a proposal.
-
 Version: v1
 
 This agreement is between you and the maintainers of Nolvi (the "Project"). It applies to every contribution you submit to the Project. Nolvi is released under the AGPL-3.0 (see the `LICENSE` file). The Project also plans a separate proprietary `/ee` directory. To keep both possible, the Project needs a clear licence from every contributor.
@@ -50,7 +48,7 @@ The Project is under no obligation to accept, merge, keep or release any Contrib
 
 ## 7. Governing law
 
-This agreement is governed by French law, and the courts of France have jurisdiction. This is a default proposal that the maintainer confirms in the legal review.
+This agreement is governed by French law, and the courts of France have jurisdiction.
 
 ## 8. How to sign
 

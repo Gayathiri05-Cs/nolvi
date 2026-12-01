@@ -55,14 +55,13 @@ passes. The repository is `nolvihq/nolvi`.
 
 ## Before going public
 
-- [ ] **1. Legal review of the CLA.**
+- [x] **1. CLA text final, legal review still recommended.**
   Why: `.github/CLA.md` grants the maintainer the right to relicense contributions (AGPL-3.0 core and a future
-  proprietary `/ee` licence). It starts with a "Draft pending legal review" notice and proposes French law and
-  French courts by default.
-  Prerequisites: a lawyer reviews the governing law, the clause for contributions made on behalf of an entity,
-  and the relicensing grant.
-  Then remove the draft notice (line 3 of `.github/CLA.md`) in a pull request. If the text changes after a first
-  signature, bump the version: the signatures live under `signatures/v1/`, and a `v2` text forces re-signing.
+  proprietary `/ee` licence), under French law and French courts.
+  Done on 2026-12-01: the owner removed the "Draft pending legal review" notice without a lawyer's review, before
+  any signature. A legal review of the governing law, the clause for contributions made on behalf of an entity and
+  the relicensing grant is still recommended. If the text changes after a first signature, bump the version: the
+  signatures live under `signatures/v1/`, and a `v2` text forces re-signing.
   Mechanism note: `.github/workflows/cla.yml` uses `contributor-assistant/github-action` v2.6.1 pinned by SHA.
   That action is archived and declares `using: node20`. If GitHub no longer runs it (checked in item 8), vendor
   it: copy its `action.yml`, `dist/` and its Apache-2.0 `LICENSE` and `NOTICE` from the pinned SHA into
