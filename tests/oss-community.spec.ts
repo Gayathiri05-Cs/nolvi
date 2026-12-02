@@ -270,10 +270,10 @@ describe("Dependabot (OSS-02)", () => {
     expect(updates.every((u) => u.schedule?.interval === "weekly")).toBe(true);
   });
 
-  it("npm couvre tous les manifestes du workspace, garde les versions exactes et regroupe par dépendance avec un délai de 7 jours", () => {
+  it("npm part de la racine du workspace (seul dossier qui a un lockfile), garde les versions exactes et regroupe par dépendance avec un délai de 7 jours", () => {
     const [npm] = byEcosystem("npm");
     expect(npm).toBeDefined();
-    expect(npm?.directories).toEqual(expect.arrayContaining(["/", "/apps/*", "/packages/*", "/packages/shared/*"]));
+    expect(byEcosystem("npm").flatMap(dirsOf)).toEqual(["/"]);
     expect(npm?.["versioning-strategy"]).toBe("increase");
     expect(npm?.cooldown?.["default-days"]).toBe(7);
     expect(Object.values(npm?.groups ?? {}).some((g) => g["group-by"] === "dependency-name")).toBe(true);
