@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- `react-router` 7.18.7 in the dashboard and the portal (GHSA-mjj8-rxh9-q8f5, GHSA-8wpx-2pj4-ggvx). `axios` 1.21.1
+  through a pnpm override, development tooling only: `nx` pins a vulnerable version (GHSA-r4gj-5m52-g5wh).
+
 ## [1.3.4] - 2026-12-03
 
 Proposal lifecycle fixes.
