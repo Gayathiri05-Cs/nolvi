@@ -31,6 +31,12 @@ describe("SendProposalActions en anglais", () => {
     expect(render("SENT")).toContain("Copy the client link");
   });
 
+  it("propose de rouvrir une proposition envoyée, et elle seule", () => {
+    expect(render("SENT")).toContain("Reopen as draft");
+    expect(render("DRAFT")).not.toContain("Reopen as draft");
+    expect(render("SIGNED")).not.toContain("Reopen as draft");
+  });
+
   it("propose le PDF signé une fois signée", () => {
     expect(render("SIGNED")).toContain("Download the signed PDF");
   });

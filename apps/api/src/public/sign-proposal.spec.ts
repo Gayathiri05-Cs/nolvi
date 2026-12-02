@@ -3,6 +3,7 @@ import { ValidationPipe } from "@nestjs/common";
 import { startPostgres } from "../../../../tests/setup/testcontainers";
 import { applyMigrations } from "../../../../tests/setup/migrations";
 import { generateTestP12 } from "../test-cert";
+import { contentHashOf } from "../test-helpers/public-proposal";
 
 // e2e SIGNATURE RÉELLE (DELIV-03/04) — Postgres RÉEL (Testcontainers) + signature PAdES RÉELLE (cert
 // de TEST via generateTestP12) + $transaction RÉEL. SEUL StorageService est stubbé (override provider) :
@@ -37,6 +38,8 @@ function cookieFrom(res: Response): string {
 // la clé `proposals/<id>/signed.pdf` (déterministe -> re-sign idempotent écrase).
 class StorageStub {
   readonly store = new Map<string, Buffer>();
+  // Appelé une fois pendant la signature, entre la génération du PDF et la transaction.
+  duringSign: (() => Promise<void>) | null = null;
 
   async onModuleInit(): Promise<void> {
     /* no-op : pas de MinIO en test */
@@ -48,6 +51,9 @@ class StorageStub {
       throw new Error("clé non déterministe");
     }
     this.store.set(key, pdf);
+    const hook = this.duringSign;
+    this.duringSign = null;
+    await hook?.();
     return key;
   }
 
@@ -236,7 +242,7 @@ describe("e2e POST /api/public/proposals/:token/sign (DELIV-03/04 : signature PA
     const res = await fetch(`${baseUrl}/api/public/proposals/${token}/sign`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ signerName: "Alice Cliente", signerEmail: "alice@client.test", consent: true }),
+      body: JSON.stringify({ signerName: "Alice Cliente", signerEmail: "alice@client.test", consent: true, contentHash: await contentHashOf(baseUrl, token) }),
     });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { status: string; alreadySigned: boolean };
@@ -269,7 +275,7 @@ describe("e2e POST /api/public/proposals/:token/sign (DELIV-03/04 : signature PA
     const res = await fetch(`${baseUrl}/api/public/proposals/${token}/sign`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ signerName: "Bob", signerEmail: "bob@client.test", consent: true }),
+      body: JSON.stringify({ signerName: "Bob", signerEmail: "bob@client.test", consent: true, contentHash: await contentHashOf(baseUrl, token) }),
     });
     expect(res.status).toBe(200);
 
@@ -289,7 +295,7 @@ describe("e2e POST /api/public/proposals/:token/sign (DELIV-03/04 : signature PA
     await fetch(`${baseUrl}/api/public/proposals/${token}/sign`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ signerName: "Carol", signerEmail: "carol@client.test", consent: true }),
+      body: JSON.stringify({ signerName: "Carol", signerEmail: "carol@client.test", consent: true, contentHash: await contentHashOf(baseUrl, token) }),
     });
 
     const sig = (await basePrisma.signature.findFirst({ where: { proposalId } })) as {
@@ -316,7 +322,7 @@ describe("e2e POST /api/public/proposals/:token/sign (DELIV-03/04 : signature PA
     const first = await fetch(`${baseUrl}/api/public/proposals/${token}/sign`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ signerName: "Dan", signerEmail: "dan@client.test", consent: true }),
+      body: JSON.stringify({ signerName: "Dan", signerEmail: "dan@client.test", consent: true, contentHash: await contentHashOf(baseUrl, token) }),
     });
     expect(first.status).toBe(200);
     const firstProposal = (await basePrisma.proposal.findUnique({ where: { id: proposalId } })) as { signedAt: Date | null };
@@ -326,7 +332,7 @@ describe("e2e POST /api/public/proposals/:token/sign (DELIV-03/04 : signature PA
     const second = await fetch(`${baseUrl}/api/public/proposals/${token}/sign`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ signerName: "Dan", signerEmail: "dan@client.test", consent: true }),
+      body: JSON.stringify({ signerName: "Dan", signerEmail: "dan@client.test", consent: true, contentHash: await contentHashOf(baseUrl, token) }),
     });
     expect(second.status).toBe(200);
     const body = (await second.json()) as { alreadySigned: boolean; status: string };
@@ -351,7 +357,7 @@ describe("e2e POST /api/public/proposals/:token/sign (DELIV-03/04 : signature PA
     const signRes = await fetch(`${baseUrl}/api/public/proposals/${token}/sign`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ signerName: "Eve", signerEmail: "eve@client.test", consent: true }),
+      body: JSON.stringify({ signerName: "Eve", signerEmail: "eve@client.test", consent: true, contentHash: await contentHashOf(baseUrl, token) }),
     });
     expect(signRes.status).toBe(200);
 
@@ -361,6 +367,11 @@ describe("e2e POST /api/public/proposals/:token/sign (DELIV-03/04 : signature PA
     expect(after.headers.get("content-type")).toContain("application/pdf");
     const buf = Buffer.from(await after.arrayBuffer());
     expect(buf.toString("utf8", 0, 4)).toBe("%PDF");
+
+    // Le PDF public d'une proposition signée est le PDF signé stocké, pas un nouveau rendu.
+    const publicPdf = await fetch(`${baseUrl}/api/public/proposals/${token}/pdf`);
+    expect(publicPdf.status).toBe(200);
+    expect(Buffer.from(await publicPdf.arrayBuffer()).equals(buf)).toBe(true);
 
     // Token bidon -> 404.
     const bad = await fetch(`${baseUrl}/api/public/proposals/un-token-bidon/signed-pdf`);
@@ -382,7 +393,7 @@ describe("e2e POST /api/public/proposals/:token/sign (DELIV-03/04 : signature PA
       const res = await fetch(`${baseUrl}/api/public/proposals/${token}/sign`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ signerName: "Frank", signerEmail: "frank@client.test", consent: true }),
+        body: JSON.stringify({ signerName: "Frank", signerEmail: "frank@client.test", consent: true, contentHash: await contentHashOf(baseUrl, token) }),
       });
       expect(res.status).toBe(503);
       const txt = await res.text();
@@ -394,6 +405,27 @@ describe("e2e POST /api/public/proposals/:token/sign (DELIV-03/04 : signature PA
     }
   });
 
+  it("8. rouverte pendant la signature : 409, aucune Signature, proposition restée en brouillon", async () => {
+    const { proposalId, token } = await preparedProposal(cookieA, dealAId);
+    const contentHash = await contentHashOf(baseUrl, token);
+    storage.duringSign = async () => {
+      const reopened = await fetch(`${baseUrl}/api/proposals/${proposalId}/reopen`, { method: "POST", headers: { cookie: cookieA } });
+      expect(reopened.status).toBe(201);
+    };
+
+    const res = await fetch(`${baseUrl}/api/public/proposals/${token}/sign`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ signerName: "Gil", signerEmail: "gil@client.test", consent: true, contentHash }),
+    });
+
+    expect(res.status).toBe(409);
+    expect(await basePrisma.signature.count({ where: { proposalId } })).toBe(0);
+    const proposal = await basePrisma.proposal.findUnique({ where: { id: proposalId } });
+    expect(proposal?.status).toBe("DRAFT");
+    expect(await basePrisma.project.count({ where: { proposalId } })).toBe(0);
+  });
+
   it("7. rate-limit : marteler /sign au-delà de 5/min -> au moins une 429", async () => {
     const { token } = await preparedProposal(cookieA, dealAId);
     const statuses: number[] = [];
@@ -401,7 +433,7 @@ describe("e2e POST /api/public/proposals/:token/sign (DELIV-03/04 : signature PA
       const res = await fetch(`${baseUrl}/api/public/proposals/${token}/sign`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ signerName: "Spam", signerEmail: "spam@client.test", consent: true }),
+        body: JSON.stringify({ signerName: "Spam", signerEmail: "spam@client.test", consent: true, contentHash: await contentHashOf(baseUrl, token) }),
       });
       statuses.push(res.status);
     }

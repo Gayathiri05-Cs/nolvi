@@ -121,7 +121,7 @@ export class PublicProposalsController {
     try {
       result = await this.delivery.signProposal(
         token,
-        { signerName: dto.signerName, signerEmail: dto.signerEmail },
+        { signerName: dto.signerName, signerEmail: dto.signerEmail, contentHash: dto.contentHash },
         { ip: clientIp(req) },
       );
     } catch (err: unknown) {

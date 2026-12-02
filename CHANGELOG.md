@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Only a draft proposal can be edited or deleted. A sent proposal can be reopened as a draft from its editor: the link
+  already given to the client stops working and the next send creates a new one.
+- The signature request carries a fingerprint of the displayed content. A proposal page that was already open in a
+  browser before the upgrade must be reloaded before signing.
+- The public link of a signed proposal serves the stored signed PDF.
+
 ## [1.3.3] - 2026-12-01
 
 Pre-launch release: wording fixes and load protection.
