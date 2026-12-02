@@ -20,7 +20,12 @@ export default [
           allow: [
             "../../../../tests/setup/testcontainers",
             "../../../tests/setup/testcontainers",
+            "../../../../tests/setup/migrations",
+            "../../../tests/setup/migrations",
           ],
+          // Les specs d'intégration chargent @nolvi/db par import() après avoir fixé DATABASE_URL : ce chargement
+          // différé n'interdit pas l'import statique dans les services.
+          checkDynamicDependenciesExceptions: ["@nolvi/db"],
           depConstraints: [
             {
               // L'app shell (api) câble les modules : peut dépendre des domaines + db + shared.

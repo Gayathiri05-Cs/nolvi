@@ -10,12 +10,14 @@ import { Type } from "class-transformer";
 //
 // T-5-v1-input : class-validator rejette les valeurs hors bornes → 400 (pas de clamp silencieux).
 export class PaginationDto {
+  // eslint-disable-next-line @typescript-eslint/no-inferrable-types -- sans annotation, emitDecoratorMetadata émet Object
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   page: number = 1;
 
+  // eslint-disable-next-line @typescript-eslint/no-inferrable-types -- sans annotation, emitDecoratorMetadata émet Object
   @IsOptional()
   @Type(() => Number)
   @IsInt()
