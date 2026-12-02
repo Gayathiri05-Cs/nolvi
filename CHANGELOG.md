@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   browser before the upgrade must be reloaded before signing.
 - The public link of a signed proposal serves the stored signed PDF.
 
+### Fixed
+- The `proposal.signed` webhook is sent, and `project.created` carries the id of the proposal.
+- Each signature attempt stores its PDF under its own key, so two simultaneous attempts cannot overwrite each other.
+
 ## [1.3.3] - 2026-12-01
 
 Pre-launch release: wording fixes and load protection.

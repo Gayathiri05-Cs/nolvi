@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Readable } from "node:stream";
 import { Injectable, type OnModuleInit } from "@nestjs/common";
 import * as Minio from "minio";
@@ -8,8 +9,8 @@ import * as Minio from "minio";
 // SECRET_KEY/BUCKET) — câblé dans le service api du compose (Plan 05-01). Le bucket est créé au boot
 // (makeBucket idempotent, BucketAlreadyOwnedByYou avalé).
 //
-// CLÉ DÉTERMINISTE (T-5-idem) : `proposals/<id>/signed.pdf` — un re-sign idempotent ÉCRASE la même
-// clé (pas d'objet orphelin par signature). Le bucket n'est PAS public (re-download médié par un
+// CLÉ PAR TENTATIVE : `proposals/<id>/signed-<uuid>.pdf` — deux signatures simultanées ne s'écrasent pas, et le PDF
+// de la tentative perdante est effacé par DeliveryService. Le bucket n'est PAS public (re-download médié par un
 // endpoint authentifié forOrg OU public par hash + garde status SIGNED, T-5-storage).
 //
 // PORTAIL (PORT-05/06, Phase 8) : bucket dédié `nolvi-portal-files` (non public). Méthodes
@@ -26,7 +27,7 @@ const EXPORT_PART_SIZE_BYTES = 5 * 1024 * 1024;
 export type StorageBucketName = "signed" | "portal";
 
 function signedPdfKey(proposalId: string): string {
-  return `proposals/${proposalId}/signed.pdf`;
+  return `proposals/${proposalId}/signed-${randomUUID()}.pdf`;
 }
 
 function portalFileKey(orgId: string, contactId: string, fileId: string, filename: string): string {
@@ -101,7 +102,7 @@ export class StorageService implements OnModuleInit {
     }
   }
 
-  // Stocke le PDF signé sous une clé déterministe et renvoie la clé (-> Signature.signedPdfKey).
+  // Stocke le PDF signé sous une clé propre à cette tentative et renvoie la clé (-> Signature.signedPdfKey).
   async putSignedPdf(proposalId: string, pdf: Buffer): Promise<string> {
     const key = signedPdfKey(proposalId);
     await this.client.putObject(BUCKET, key, pdf, pdf.length, {

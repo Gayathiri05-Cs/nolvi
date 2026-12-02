@@ -12,6 +12,20 @@ function serviceWith(removeObjects: RemoveObjects): StorageService {
   return service;
 }
 
+describe("StorageService.putSignedPdf", () => {
+  it("écrit chaque tentative sous sa propre clé : une signature concurrente n'écrase rien", async () => {
+    const service = new StorageService();
+    const putObject = vi.fn().mockResolvedValue({});
+    (service as unknown as { client: { putObject: typeof putObject } }).client = { putObject };
+
+    const first = await service.putSignedPdf("p1", Buffer.from("a"));
+    const second = await service.putSignedPdf("p1", Buffer.from("b"));
+
+    expect(first).toMatch(/^proposals\/p1\/signed-[0-9a-f-]{36}\.pdf$/);
+    expect(second).not.toBe(first);
+  });
+});
+
 describe("StorageService.removeObjectKeys", () => {
   it("résout quand aucun objet n'est en erreur", async () => {
     const removeObjects = vi.fn<RemoveObjects>().mockResolvedValue([]);

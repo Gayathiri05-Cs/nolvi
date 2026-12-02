@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { basePrisma, forOrg } from "@nolvi/db";
 import { buildBudgetSnapshot, computeVatTotals } from "@nolvi/shared";
 import type { VatTotalsDto } from "@nolvi/shared";
@@ -100,7 +100,7 @@ export interface SignProposalInput {
 
 // Résultat d'une signature : confirmation minimale renvoyée au client public (pas de PII serveur,
 // pas de clé MinIO ni d'orgId/dealId bruts). `alreadySigned` distingue le cas idempotent.
-// Les champs optionnels (projectId, grandTotal, ttcTotal, depositPercent, orgId) sont renseignés UNIQUEMENT
+// Les champs optionnels (proposalId, projectId, grandTotal, ttcTotal, depositPercent, orgId) sont renseignés UNIQUEMENT
 // sur first-sign (alreadySigned === false) pour permettre à l'orchestrateur apps/api de créer
 // le PaymentIntent APRÈS la transaction — sans jamais importer @nolvi/payments ici (FOUND-05).
 export interface SignProposalResult {
@@ -108,6 +108,7 @@ export interface SignProposalResult {
   signedAt: string;
   status: string;
   alreadySigned: boolean;
+  proposalId?: string;
   // Données acompte (first-sign uniquement — absentes si alreadySigned=true ou depositPercent=null)
   projectId?: string;
   grandTotal?: string; // Total HT du devis (affiché) — NE SERT PAS à l'acompte
@@ -120,6 +121,8 @@ const PUBLIC_INCLUDE_LINES = { lines: { orderBy: { position: "asc" } } } as cons
 
 @Injectable()
 export class DeliveryService {
+  private readonly logger = new Logger(DeliveryService.name);
+
   constructor(
     @Inject(PdfService) private readonly pdf: PdfService,
     @Inject(SigningService) private readonly signing: SigningService,
@@ -518,6 +521,7 @@ export class DeliveryService {
       // P2025 (Record not found) = la garde de statut a touché 0 ligne. Signature concurrente gagnante -> no-op
       // idempotent ; sinon la proposition a été rouverte pendant la signature -> 409, rien n'est signé.
       if ((err as { code?: string })?.code === "P2025") {
+        await this.discardSignedPdf(signedPdfKey);
         const current = (await basePrisma.proposal.findUnique({
           where: { id: proposal.id },
         })) as { status: string; signedAt: Date | null } | null;
@@ -539,6 +543,7 @@ export class DeliveryService {
       signedAt: signedAt.toISOString(),
       status: "SIGNED",
       alreadySigned: false,
+      proposalId: proposal.id,
       // Données acompte pour l'orchestrateur apps/api (PAY-01) — JAMAIS transmises au client public.
       projectId: createdProjectId,
       grandTotal: quoteGrandTotal,
@@ -546,6 +551,16 @@ export class DeliveryService {
       depositPercent: effectiveDepositPercent,
       orgId: proposal.orgId,
     };
+  }
+
+  // Efface le PDF d'une tentative perdante (il porte le nom et l'email du signataire, et aucune Signature ne le
+  // référence). Uniquement après un rollback certain : le PDF d'une signature enregistrée n'est jamais touché.
+  private async discardSignedPdf(key: string): Promise<void> {
+    try {
+      await this.storage.removeObjectKeys("signed", [key]);
+    } catch (err: unknown) {
+      this.logger.warn(`PDF d'une signature abandonnée non effacé : ${err instanceof Error ? err.name : "erreur inconnue"}`);
+    }
   }
 
   // renderPdf : PDF d'une proposition déjà résolue. Même rendu pour le téléchargement public et pour la signature.

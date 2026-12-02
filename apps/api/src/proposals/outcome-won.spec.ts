@@ -36,7 +36,7 @@ class StorageStub {
     /* no-op : pas de MinIO en test */
   }
   async putSignedPdf(proposalId: string, pdf: Buffer): Promise<string> {
-    const key = `proposals/${proposalId}/signed.pdf`;
+    const key = `proposals/${proposalId}/signed-test.pdf`;
     this.store.set(key, pdf);
     return key;
   }

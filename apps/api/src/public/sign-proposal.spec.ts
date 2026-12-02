@@ -3,17 +3,18 @@ import { ValidationPipe } from "@nestjs/common";
 import { startPostgres } from "../../../../tests/setup/testcontainers";
 import { applyMigrations } from "../../../../tests/setup/migrations";
 import { generateTestP12 } from "../test-cert";
+import { createHash, randomUUID } from "node:crypto";
 import { contentHashOf } from "../test-helpers/public-proposal";
 
 // e2e SIGNATURE RÉELLE (DELIV-03/04) — Postgres RÉEL (Testcontainers) + signature PAdES RÉELLE (cert
 // de TEST via generateTestP12) + $transaction RÉEL. SEUL StorageService est stubbé (override provider) :
-// son putSignedPdf CAPTURE les VRAIS bytes signés + asserte la clé déterministe `proposals/<id>/signed.pdf`
+// son putSignedPdf CAPTURE les VRAIS bytes signés + les range sous une clé par tentative `proposals/<id>/signed-<uuid>.pdf`
 // et les conserve en mémoire ; getSignedPdf rend les bytes capturés. La signature + la transaction ne
 // sont PAS simulées (le coût/lenteur évité = uniquement le Testcontainer MinIO, pas la crypto).
 //
 // Prouve :
 //  1. PDF signé VÉRIFIABLE (cert réel) : POST /sign -> 200 ; bytes capturés = %PDF + ByteRange + SubFilter ;
-//     Signature record avec documentHash 64 hex + signedPdfKey déterministe.
+//     Signature record avec documentHash 64 hex + signedPdfKey.
 //  2. WON atomique : Proposal SIGNED + signedAt non null ET deal WON (même état, via basePrisma).
 //  3. auditTrail RGPD borné : QUE { signedAt, ipTruncated, eventTypes } ; pas d'IP complète/UA/PII.
 //  4. Idempotence : re-POST /sign -> "already signed" propre (pas 500) ; 1 seule Signature, deal WON une fois, signedAt inchangé.
@@ -33,9 +34,8 @@ function cookieFrom(res: Response): string {
     .join("; ");
 }
 
-// Stub StorageService : capture les VRAIS bytes signés sous la clé déterministe attendue. getSignedPdf
-// rend les bytes capturés (-> les endpoints signed-pdf streament l'artefact RÉEL). putSignedPdf asserte
-// la clé `proposals/<id>/signed.pdf` (déterministe -> re-sign idempotent écrase).
+// Stub StorageService : capture les VRAIS bytes signés, une clé par tentative comme le vrai service. getSignedPdf
+// rend les bytes capturés (-> les endpoints signed-pdf streament l'artefact RÉEL).
 class StorageStub {
   readonly store = new Map<string, Buffer>();
   // Appelé une fois pendant la signature, entre la génération du PDF et la transaction.
@@ -46,15 +46,16 @@ class StorageStub {
   }
 
   async putSignedPdf(proposalId: string, pdf: Buffer): Promise<string> {
-    const key = `proposals/${proposalId}/signed.pdf`;
-    if (!key.startsWith(`proposals/${proposalId}/`)) {
-      throw new Error("clé non déterministe");
-    }
+    const key = `proposals/${proposalId}/signed-${randomUUID()}.pdf`;
     this.store.set(key, pdf);
     const hook = this.duringSign;
     this.duringSign = null;
     await hook?.();
     return key;
+  }
+
+  async removeObjectKeys(_bucket: string, keys: string[]): Promise<void> {
+    for (const key of keys) this.store.delete(key);
   }
 
   async getSignedPdf(key: string): Promise<Buffer> {
@@ -76,6 +77,7 @@ describe("e2e POST /api/public/proposals/:token/sign (DELIV-03/04 : signature PA
   let baseUrl: string;
   let basePrisma: typeof import("@nolvi/db").basePrisma;
   let storage: StorageStub;
+  const emitted: { name: string; payload: Record<string, unknown> }[] = [];
   let stop: () => Promise<void>;
   let cookieA: string;
   let cookieB: string;
@@ -197,6 +199,11 @@ describe("e2e POST /api/public/proposals/:token/sign (DELIV-03/04 : signature PA
     const app = moduleRef.createNestApplication({ bodyParser: false, logger: false });
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
     await app.listen(0);
+    const { EventEmitter2 } = await import("@nestjs/event-emitter");
+    const emitter = app.get(EventEmitter2, { strict: false });
+    for (const name of ["proposal.signed", "project.created"]) {
+      emitter.on(name, (payload: Record<string, unknown>) => emitted.push({ name, payload }));
+    }
     const address = app.getHttpServer().address();
     const port = typeof address === "object" && address ? address.port : 3000;
     baseUrl = `http://localhost:${port}`;
@@ -236,7 +243,7 @@ describe("e2e POST /api/public/proposals/:token/sign (DELIV-03/04 : signature PA
     await stop?.();
   });
 
-  it("1. PDF signé VÉRIFIABLE (cert réel) : POST /sign -> 200 ; bytes capturés %PDF + ByteRange + SubFilter ; Signature documentHash 64 hex + signedPdfKey déterministe", async () => {
+  it("1. PDF signé VÉRIFIABLE (cert réel) : POST /sign -> 200 ; bytes capturés %PDF + ByteRange + SubFilter ; Signature documentHash 64 hex + signedPdfKey", async () => {
     const { proposalId, token } = await preparedProposal(cookieA, dealAId);
 
     const res = await fetch(`${baseUrl}/api/public/proposals/${token}/sign`, {
@@ -250,15 +257,16 @@ describe("e2e POST /api/public/proposals/:token/sign (DELIV-03/04 : signature PA
     expect(body.alreadySigned).toBe(false);
 
     // Bytes RÉELS capturés par le stub = artefact signé vérifiable.
-    const expectedKey = `proposals/${proposalId}/signed.pdf`;
-    const signed = storage.store.get(expectedKey);
+    const signedKeys = [...storage.store.keys()].filter((key) => key.startsWith(`proposals/${proposalId}/`));
+    expect(signedKeys).toHaveLength(1);
+    const signed = storage.store.get(signedKeys[0]);
     expect(signed).toBeDefined();
     expect(signed!.toString("utf8", 0, 4)).toBe("%PDF");
     const text = signed!.toString("latin1");
     expect(text).toContain("/ByteRange");
     expect(text).toContain("/SubFilter");
 
-    // Signature record : documentHash 64 hex + signedPdfKey déterministe.
+    // Signature record : documentHash 64 hex + signedPdfKey.
     const sig = (await basePrisma.signature.findFirst({ where: { proposalId } })) as {
       documentHash: string;
       signedPdfKey: string;
@@ -266,7 +274,7 @@ describe("e2e POST /api/public/proposals/:token/sign (DELIV-03/04 : signature PA
     } | null;
     expect(sig).not.toBeNull();
     expect(sig!.documentHash).toMatch(/^[0-9a-f]{64}$/);
-    expect(sig!.signedPdfKey).toBe(expectedKey);
+    expect(sig!.signedPdfKey).toBe(signedKeys[0]);
     expect(sig!.signerName).toBe("Alice Cliente");
   });
 
@@ -424,6 +432,48 @@ describe("e2e POST /api/public/proposals/:token/sign (DELIV-03/04 : signature PA
     const proposal = await basePrisma.proposal.findUnique({ where: { id: proposalId } });
     expect(proposal?.status).toBe("DRAFT");
     expect(await basePrisma.project.count({ where: { proposalId } })).toBe(0);
+  });
+
+  it("9. deux signatures simultanées : le PDF stocké est celui de la Signature enregistrée, l'autre est effacé", async () => {
+    const { proposalId, token } = await preparedProposal(cookieA, dealAId);
+    const contentHash = await contentHashOf(baseUrl, token);
+    const sign = (signerName: string): Promise<Response> =>
+      fetch(`${baseUrl}/api/public/proposals/${token}/sign`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ signerName, signerEmail: "x@client.test", consent: true, contentHash }),
+      });
+    // La seconde signature passe entièrement pendant que la première attend après son dépôt.
+    storage.duringSign = async () => {
+      expect((await sign("Gagnante")).status).toBe(200);
+    };
+
+    const loser = await sign("Perdante");
+
+    expect(loser.status).toBe(200);
+    expect(((await loser.json()) as { alreadySigned: boolean }).alreadySigned).toBe(true);
+    const signatures = await basePrisma.signature.findMany({ where: { proposalId } });
+    expect(signatures.map((s) => s.signerName)).toEqual(["Gagnante"]);
+    const keys = [...storage.store.keys()].filter((key) => key.startsWith(`proposals/${proposalId}/`));
+    expect(keys).toEqual([signatures[0].signedPdfKey]);
+    const stored = storage.store.get(keys[0]) as Buffer;
+    expect(createHash("sha256").update(stored).digest("hex")).toBe(signatures[0].documentHash);
+  });
+
+  it("10. webhooks : proposal.signed et project.created portent l'id de la proposition, jamais le token du lien", async () => {
+    const { proposalId, token } = await preparedProposal(cookieA, dealAId);
+    emitted.length = 0;
+    const res = await fetch(`${baseUrl}/api/public/proposals/${token}/sign`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ signerName: "Hugo", signerEmail: "hugo@client.test", consent: true, contentHash: await contentHashOf(baseUrl, token) }),
+    });
+    expect(res.status).toBe(200);
+    expect(emitted.map((e) => [e.name, e.payload.proposalId])).toEqual([
+      ["proposal.signed", proposalId],
+      ["project.created", proposalId],
+    ]);
+    expect(JSON.stringify(emitted)).not.toContain(token);
   });
 
   it("7. rate-limit : marteler /sign au-delà de 5/min -> au moins une 429", async () => {
