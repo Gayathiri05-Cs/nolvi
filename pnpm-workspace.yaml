@@ -16,3 +16,8 @@ packageExtensions:
   "@hookform/resolvers":
     peerDependencies:
       zod: "*"
+
+# nx 22.7.x épingle axios 1.18.1 exactement (GHSA-r4gj-5m52-g5wh, corrigé en 1.20.0). À retirer dès que nx
+# épingle une version corrigée.
+overrides:
+  "axios@<1.20.0": 1.21.1
