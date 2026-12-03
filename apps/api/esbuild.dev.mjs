@@ -30,7 +30,9 @@ function loadEnvFile(path) {
         val = val.slice(1, -1);
       if (!(key in process.env)) process.env[key] = val;
     }
-  } catch {}
+  } catch {
+    // Fichier .env absent : rien à charger.
+  }
 }
 
 // .env.local chargé en premier → ses valeurs gagnent sur .env

@@ -42,7 +42,7 @@ function buildSignedWebhookRequest(
   stripe: Stripe,
   piId: string,
   orgId: string,
-  type: string = "payment_intent.succeeded",
+  type = "payment_intent.succeeded",
   eventId?: string,
 ) {
   const payload = JSON.stringify({
