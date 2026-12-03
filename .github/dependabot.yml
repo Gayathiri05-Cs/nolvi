@@ -4,6 +4,10 @@
 # increase" makes Dependabot raise the specifier to the new version and keep its style,
 # instead of widening it to a range.
 #
+# npm is declared on "/" only: from there Dependabot reads pnpm-workspace.yaml and updates every
+# workspace manifest together with the root pnpm-lock.yaml. Declaring the workspace folders as well
+# opens pull requests without the lockfile, and `pnpm install --frozen-lockfile` rejects them.
+#
 # One pull request per dependency: "group-by: dependency-name" updates the same
 # dependency in every workspace manifest at once, so apps/api and the packages never
 # drift apart (tests/api-dependency-pins.spec.ts fails on drift and is the safety net).
@@ -16,11 +20,7 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directories:
-      - "/"
-      - "/apps/*"
-      - "/packages/*"
-      - "/packages/shared/*"
+    directory: "/"
     schedule:
       interval: weekly
     versioning-strategy: increase
