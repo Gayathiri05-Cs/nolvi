@@ -1,7 +1,17 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { i18n } from "@/shared/i18n";
-import { Copy, Download, Link as LinkIcon, Send } from "lucide-react";
+import { Copy, Download, Link as LinkIcon, RotateCcw, Send } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/shared/ui/alert-dialog";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import {
@@ -11,7 +21,7 @@ import {
 } from "@/shared/ui/popover";
 import { toast } from "@/shared/ui/sonner";
 import type { ProposalStatus } from "@nolvi/shared";
-import { useSendProposal, downloadSignedPdf } from "@/entities/proposal/api";
+import { useReopenProposal, useSendProposal, downloadSignedPdf } from "@/entities/proposal/api";
 
 // Feature send-proposal (DELIV-01/03) — actions du header éditeur, à GAUCHE de "Exporter PDF".
 // 05-UI-SPEC §Send Flow + §Layout Dashboard side. Rendu conditionnel par statut :
@@ -19,6 +29,7 @@ import { useSendProposal, downloadSignedPdf } from "@/entities/proposal/api";
 //              -> toast "Lien copié". Fallback (Clipboard indisponible) : Popover avec l'url en lecture
 //              seule + bouton copie (jamais d'échec silencieux).
 //   - SENT/SIGNED : "Copier le lien client" (outline) -> re-send (idempotent, MÊME lien) -> re-copie.
+//   - SENT   : en plus "Rouvrir en brouillon" (outline, confirmé) -> POST reopen : le lien client est annulé.
 //   - SIGNED : en plus "Télécharger le PDF signé" (outline) -> downloadSignedPdf.
 //
 // Sécurité (T-5-web-token) : l'url/token n'est JAMAIS loggé (pas de console.*) ; copié uniquement dans
@@ -127,6 +138,8 @@ export function SendProposalActions({
         </Button>
       )}
 
+      {status === "SENT" && <ReopenButton proposalId={proposalId} />}
+
       {status === "SIGNED" && (
         <Button variant="outline" onClick={handleDownloadSigned} disabled={downloading}>
           <Download className="mr-2 h-4 w-4" />
@@ -134,6 +147,34 @@ export function SendProposalActions({
         </Button>
       )}
     </div>
+  );
+}
+
+// Bouton "Rouvrir en brouillon" (SENT) : confirmé, car le lien déjà transmis au client cesse de fonctionner.
+function ReopenButton({ proposalId }: { proposalId: string }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const reopen = useReopenProposal(proposalId);
+
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)} disabled={reopen.isPending}>
+        <RotateCcw className="mr-2 h-4 w-4" />
+        {t("proposal-editor:reopen.action")}
+      </Button>
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("proposal-editor:reopen.title")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("proposal-editor:reopen.body")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("proposal-editor:reopen.cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => reopen.mutate()}>{t("proposal-editor:reopen.confirm")}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 

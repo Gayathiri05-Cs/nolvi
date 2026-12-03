@@ -41,7 +41,9 @@ containers afterwards).
 
 ## Gotchas
 
-- `ProposalsService.updateDraftContent` writes only while the status is `DRAFT`; a sent or signed
-  proposal is immutable. Keep that condition in the write itself.
+- Every content write (`updateDraftContent`, `writeDraft`, `deleteProposal`) applies only while the status is
+  `DRAFT`; a sent or signed proposal is immutable. Keep that condition in the write itself. `reopenProposal` turns a
+  sent proposal back into a draft and cancels its public link.
+- `signProposal` reads the content once and refuses a `contentHash` that differs from the displayed one.
 - PDF rendering needs Chrome (`PUPPETEER_EXECUTABLE_PATH` in CI).
 - `@nolvi/invoicing` reuses `escapeHtml` and `renderVatBlock`: changing their output changes invoice PDFs.

@@ -206,7 +206,7 @@ export async function bootTestApp(opts: BootTestAppOptions = {}): Promise<Booted
     readonly store = new Map<string, Buffer>();
     async onModuleInit(): Promise<void> { /* pas de MinIO en test */ }
     async putSignedPdf(proposalId: string, pdf: Buffer): Promise<string> {
-      const key = `proposals/${proposalId}/signed.pdf`;
+      const key = `proposals/${proposalId}/signed-test.pdf`;
       this.store.set(key, pdf);
       return key;
     }

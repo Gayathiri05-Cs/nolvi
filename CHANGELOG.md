@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-03
+
+Proposal lifecycle fixes.
+
+### Changed
+- Only a draft proposal can be edited or deleted. A sent proposal can be reopened as a draft from its editor: the link
+  already given to the client stops working and the next send creates a new one.
+- The signature request carries a fingerprint of the displayed content. A proposal page that was already open in a
+  browser before the upgrade must be reloaded before signing.
+- The public link of a signed proposal serves the stored signed PDF.
+
+### Fixed
+- The `proposal.signed` webhook is sent, and `project.created` carries the id of the proposal.
+- Each signature attempt stores its PDF under its own key, so two simultaneous attempts cannot overwrite each other.
+
 ## [1.3.3] - 2026-12-01
 
 Pre-launch release: wording fixes and load protection.
@@ -236,7 +251,8 @@ and tested.
 - Multi-tenant foundation (Better Auth organizations, row-level `orgId` scoping at
   the ORM, RBAC, cross-org negative tests).
 
-[Unreleased]: https://github.com/nolvihq/nolvi/compare/v1.3.3...HEAD
+[Unreleased]: https://github.com/nolvihq/nolvi/compare/v1.3.4...HEAD
+[1.3.4]: https://github.com/nolvihq/nolvi/compare/v1.3.3...v1.3.4
 [1.3.3]: https://github.com/nolvihq/nolvi/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/nolvihq/nolvi/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/nolvihq/nolvi/compare/v1.3...v1.3.1
