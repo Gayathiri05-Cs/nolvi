@@ -92,6 +92,16 @@ export const envValidationSchema = Joi.object({
       "any.required": "STORAGE_LOCAL_DIR est requis quand STORAGE_DRIVER=local (chemin absolu du dossier de stockage)",
       "storage.relative": "STORAGE_LOCAL_DIR doit être un chemin absolu",
     }),
+  // Espace libre minimal à garder sur la partition du pilote disque, en octets : sous ce seuil les envois sont refusés
+  // (507). Entier décimal, 0 = pas de garde ; vide ou absent = 1 GiB. Lu aussi par createStorageBackend (@nolvi/proposals).
+  STORAGE_LOCAL_MIN_FREE_BYTES: Joi.string()
+    .trim()
+    .empty("")
+    .pattern(/^\d{1,15}$/)
+    .default("1073741824")
+    .messages({
+      "string.pattern.base": "STORAGE_LOCAL_MIN_FREE_BYTES doit être un nombre entier d'octets positif ou nul (par exemple 1073741824)",
+    }),
   // Identifiants MinIO : sans valeur par défaut utilisable, donc requis en mode s3 seulement (absent compris, sans
   // dépendre de l'ordre d'application du défaut de STORAGE_DRIVER). Jamais la valeur dans le message.
   MINIO_ACCESS_KEY: Joi.string()

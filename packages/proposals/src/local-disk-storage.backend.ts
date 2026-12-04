@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { createWriteStream } from "node:fs";
-import { chmod, mkdir, open, readdir, rename, rmdir, rm, stat, unlink } from "node:fs/promises";
+import { constants, createWriteStream } from "node:fs";
+import { chmod, mkdir, open, readdir, rename, rmdir, rm, stat, statfs, unlink, type FileHandle } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
-import type { Readable } from "node:stream";
+import { Transform, type Readable } from "node:stream";
 import type { StorageBackend, StorageBucketName } from "./storage.service";
 
 // Pilote disque : stocke les objets sous STORAGE_LOCAL_DIR, pour les installations sans S3 (paquet natif).
@@ -24,6 +24,13 @@ const MAX_SEGMENT_BYTES = 255;
 // Un temporaire qui survit à une heure est le reste d'un arrêt brutal : supprimé au démarrage.
 const STALE_TEMP_MAX_AGE_MS = 60 * 60 * 1000;
 const TEMP_DIR_NAME = ".tmp";
+// Espace libre à garder sur la partition : sous ce seuil les écritures sont refusées (507) plutôt que de saturer le
+// disque de l'hôte. 1 GiB par défaut, réglable par STORAGE_LOCAL_MIN_FREE_BYTES.
+export const DEFAULT_MIN_FREE_BYTES = 1024 * 1024 * 1024;
+// Taille de taille inconnue (flux) : l'espace libre est relu tous les 8 MiB reçus.
+const STREAM_FREE_SPACE_CHECK_BYTES = 8 * 1024 * 1024;
+// Lecture sans suivre un lien symbolique final. Indéfini sous Windows : on retombe sur O_RDONLY seul.
+const READ_FLAGS = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0);
 
 export class InvalidStorageKeyError extends Error {
   readonly code = "InvalidObjectKey";
@@ -32,6 +39,23 @@ export class InvalidStorageKeyError extends Error {
     super("invalid object key");
     this.name = "InvalidStorageKeyError";
   }
+}
+
+// Disque plein ou presque : l'API la traduit en 507. Message fixe, ni chemin ni clé.
+export class InsufficientStorageError extends Error {
+  readonly code = "InsufficientStorage";
+
+  constructor() {
+    super("insufficient storage space");
+    this.name = "InsufficientStorageError";
+  }
+}
+
+export interface LocalDiskStorageOptions {
+  // Espace libre minimal à conserver, en octets (0 = pas de garde).
+  minFreeBytes?: number;
+  // Lecteur d'espace libre, remplaçable par les tests ; par défaut statfs sur la racine.
+  freeBytes?: () => Promise<number>;
 }
 
 // Erreur du système de fichiers réduite à un message fixe et au code : le message natif contient le chemin.
@@ -84,13 +108,53 @@ function confine(bucketDir: string, segments: string[], allowBucketRoot: boolean
 export class LocalDiskStorageBackend implements StorageBackend {
   private readonly root: string;
   private readonly tempDir: string;
+  private readonly minFreeBytes: number;
+  private readonly readFreeBytes: () => Promise<number>;
 
-  constructor(rootDir: string) {
+  constructor(rootDir: string, options: LocalDiskStorageOptions = {}) {
     if (typeof rootDir !== "string" || !isAbsolute(rootDir)) {
       throw new Error("STORAGE_LOCAL_DIR must be an absolute path");
     }
     this.root = resolve(rootDir);
     this.tempDir = join(this.root, TEMP_DIR_NAME);
+    this.minFreeBytes = options.minFreeBytes ?? DEFAULT_MIN_FREE_BYTES;
+    this.readFreeBytes = options.freeBytes ?? (() => this.statfsFreeBytes());
+  }
+
+  // Espace disponible pour un processus non privilégié (bavail), pas l'espace réservé à root.
+  private async statfsFreeBytes(): Promise<number> {
+    const info = await statfs(this.root);
+    return Number(info.bavail) * Number(info.bsize);
+  }
+
+  // Refuse quand écrire `incomingBytes` ferait passer l'espace libre sous le seuil. Plusieurs envois simultanés
+  // peuvent passer la garde ensemble : le seuil (1 GiB par défaut) sert de marge, ce n'est pas un quota exact.
+  private async assertFreeSpace(incomingBytes: number): Promise<void> {
+    if (this.minFreeBytes <= 0) return;
+    let free: number;
+    try {
+      free = await this.readFreeBytes();
+    } catch (error) {
+      throw fsFailure("object write failed", error);
+    }
+    if (free - incomingBytes < this.minFreeBytes) throw new InsufficientStorageError();
+  }
+
+  // Compte les octets reçus et relit l'espace libre tous les STREAM_FREE_SPACE_CHECK_BYTES : un flux de taille
+  // inconnue ne peut pas dépasser le seuil de plus d'un pas avant d'être coupé (pipeline détruit alors le temporaire).
+  private freeSpaceGuard(): Transform {
+    let sinceCheck = 0;
+    return new Transform({
+      transform: (chunk: Buffer, _encoding, callback) => {
+        sinceCheck += chunk.length;
+        if (sinceCheck < STREAM_FREE_SPACE_CHECK_BYTES) return callback(null, chunk);
+        sinceCheck = 0;
+        this.assertFreeSpace(chunk.length).then(
+          () => callback(null, chunk),
+          (error: unknown) => callback(error as Error),
+        );
+      },
+    });
   }
 
   // Contrairement à MinIO, le disque est local : un STORAGE_LOCAL_DIR inutilisable doit arrêter le boot, pas
@@ -123,6 +187,7 @@ export class LocalDiskStorageBackend implements StorageBackend {
 
   async putObject(bucket: StorageBucketName, key: string, data: Buffer, _contentType: string): Promise<void> {
     const target = this.objectPath(bucket, key);
+    await this.assertFreeSpace(data.length);
     await this.writeAtomically(target, async (temp) => {
       const handle = await open(temp, "wx", FILE_MODE);
       try {
@@ -137,8 +202,9 @@ export class LocalDiskStorageBackend implements StorageBackend {
   // Le type de contenu vit dans la base (PortalFile.contentType) : rien à stocker sur disque.
   async putObjectStream(bucket: StorageBucketName, key: string, stream: Readable, _contentType: string): Promise<void> {
     const target = this.objectPath(bucket, key);
+    await this.assertFreeSpace(0);
     await this.writeAtomically(target, async (temp) => {
-      await pipeline(stream, createWriteStream(temp, { flags: "wx", mode: FILE_MODE }));
+      await pipeline(stream, this.freeSpaceGuard(), createWriteStream(temp, { flags: "wx", mode: FILE_MODE }));
       // Le flux est fermé par pipeline : on rouvre le temporaire pour le forcer sur le disque avant le rename.
       const handle = await open(temp, "r+");
       try {
@@ -161,33 +227,38 @@ export class LocalDiskStorageBackend implements StorageBackend {
     } catch (error) {
       // Nettoyage au mieux : un échec d'unlink ne doit pas masquer l'erreur d'origine (le temporaire absent est normal).
       await unlink(temp).catch(() => undefined);
+      if (error instanceof InsufficientStorageError) throw error;
       throw fsFailure("object write failed", error);
     }
   }
 
   // Ouvre d'abord : un objet absent rejette ICI, avant tout flux, comme le client minio.
   async getObjectStream(bucket: StorageBucketName, key: string): Promise<Readable> {
-    const path = this.objectPath(bucket, key);
-    await this.requireFile(path);
-    try {
-      const handle = await open(path, "r");
-      return handle.createReadStream();
-    } catch (error) {
-      throw this.readFailure(error);
-    }
+    const handle = await this.openRegularFile(this.objectPath(bucket, key));
+    return handle.createReadStream();
   }
 
   async statObjectSize(bucket: StorageBucketName, key: string): Promise<number> {
-    const info = await this.requireFile(this.objectPath(bucket, key));
-    return info.size;
+    const handle = await this.openRegularFile(this.objectPath(bucket, key));
+    try {
+      return (await handle.stat()).size;
+    } finally {
+      await handle.close();
+    }
   }
 
-  private async requireFile(path: string): Promise<{ size: number }> {
+  // Ouvre avec O_NOFOLLOW puis vérifie le type sur le descripteur ouvert (pas de stat(chemin) avant : entre les deux
+  // un lien pourrait remplacer le fichier). Un lien symbolique final fait échouer open (ELOOP) : traité comme absent.
+  // Les liens dans les dossiers intermédiaires ne sont pas couverts : poser un lien sous la racine suppose déjà
+  // un accès en écriture au disque de l'hôte.
+  private async openRegularFile(path: string): Promise<FileHandle> {
+    let handle: FileHandle | undefined;
     try {
-      const info = await stat(path);
-      if (!info.isFile()) throw noSuchKey();
-      return info;
+      handle = await open(path, READ_FLAGS);
+      if (!(await handle.stat()).isFile()) throw noSuchKey();
+      return handle;
     } catch (error) {
+      await handle?.close().catch(() => undefined);
       throw this.readFailure(error);
     }
   }
@@ -195,7 +266,7 @@ export class LocalDiskStorageBackend implements StorageBackend {
   private readFailure(error: unknown): Error {
     const code = errorCode(error);
     if (code === "NoSuchKey") return error as Error;
-    if (code === "ENOENT" || code === "ENOTDIR" || code === "EISDIR") return noSuchKey();
+    if (code === "ENOENT" || code === "ENOTDIR" || code === "EISDIR" || code === "ELOOP") return noSuchKey();
     return fsFailure("object read failed", error);
   }
 

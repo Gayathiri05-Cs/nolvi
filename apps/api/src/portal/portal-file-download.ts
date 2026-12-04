@@ -1,5 +1,37 @@
 // Téléchargement d'un fichier partagé du portail, servi par l'API (pilote de stockage local, ou repli sans URL
-// présignée). Deux fonctions pures, sans dépendance, pour pouvoir les tester sans base.
+// présignée). Fonctions et constantes pures, sans dépendance, pour pouvoir les tester sans base.
+
+// Types acceptés à l'envoi (PORT-06), relus au téléchargement : un type stocké en base qui n'est plus (ou n'a jamais
+// été) dans cette liste est servi en application/octet-stream. Aucun type actif (HTML, SVG, XHTML, script).
+export const PORTAL_ACCEPTED_MIME: ReadonlySet<string> = new Set([
+  "application/pdf",
+  "application/zip",
+  "application/x-zip-compressed",
+  "application/octet-stream",
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "text/plain",
+  "text/csv",
+]);
+
+// Défense en profondeur sur le contenu d'un tiers : même ouvert dans un onglet, il reste en bac à sable et ne charge rien.
+export const DOWNLOAD_CONTENT_SECURITY_POLICY = "sandbox; default-src 'none'";
+
+const DOWNLOAD_FALLBACK_CONTENT_TYPE = "application/octet-stream";
+
+// Type servi : le type stocké (sans paramètres, en minuscules) s'il est dans la liste d'envoi, sinon octet-stream.
+export function downloadContentType(stored: string): string {
+  const type = stored.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  return PORTAL_ACCEPTED_MIME.has(type) ? type : DOWNLOAD_FALLBACK_CONTENT_TYPE;
+}
 
 const FALLBACK_FILENAME = "file";
 

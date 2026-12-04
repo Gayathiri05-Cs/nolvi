@@ -217,6 +217,8 @@ describe("e2e /api/contacts/:id/portal-files + /portal/files (PORT-05/06 + T-8-i
     expect(res.headers.get("content-disposition")).toContain('filename="hello.txt"');
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(res.headers.get("content-security-policy")).toBe("sandbox; default-src 'none'");
+    expect(res.headers.get("content-length")).toBe(String(FILE_X_CONTENT.length));
   });
 
   // Test 7 — T-8-idor cross-contact : Y, même org, ne peut pas télécharger le fichier de X

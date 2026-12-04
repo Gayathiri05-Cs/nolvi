@@ -96,6 +96,19 @@ describe("createStorageBackend", () => {
   it("refuse toute autre valeur de pilote, en nommant la variable", () => {
     expect(() => createStorageBackend({ STORAGE_DRIVER: "disk" })).toThrow(/STORAGE_DRIVER/);
   });
+
+  it("lit STORAGE_LOCAL_MIN_FREE_BYTES (défaut 1 GiB, vide = défaut) et refuse une valeur invalide", () => {
+    const base = { STORAGE_DRIVER: "local", STORAGE_LOCAL_DIR: join(tmpdir(), "nolvi-factory") };
+
+    expect(createStorageBackend(base)).toBeInstanceOf(LocalDiskStorageBackend);
+    expect(createStorageBackend({ ...base, STORAGE_LOCAL_MIN_FREE_BYTES: "" })).toBeInstanceOf(LocalDiskStorageBackend);
+    expect(createStorageBackend({ ...base, STORAGE_LOCAL_MIN_FREE_BYTES: " 0 " })).toBeInstanceOf(LocalDiskStorageBackend);
+    for (const bad of ["-1", "1.5", "abc", "1e3", "10GB"]) {
+      expect(() => createStorageBackend({ ...base, STORAGE_LOCAL_MIN_FREE_BYTES: bad }), bad).toThrow(
+        /STORAGE_LOCAL_MIN_FREE_BYTES/,
+      );
+    }
+  });
 });
 
 describe("StorageService en mode local (tracer)", () => {
@@ -177,5 +190,42 @@ describe("portalFileKey", () => {
 
     expect(Buffer.byteLength(lastSegment)).toBeLessThanOrEqual(200);
     expect(Array.from(lastSegment.slice("f1-".length)).every((c) => c === "😀")).toBe(true);
+  });
+
+  // L1/L2 : le nom envoyé entre dans la clé. Un "/" ou un "\\" faisait un faux dossier, un caractère de contrôle ou un
+  // segment vide faisait refuser la clé par le pilote disque (500 à l'envoi).
+  it("remplace les caractères réservés et de contrôle par _", () => {
+    const key = portalFileKey("org1", "c1", "f1", 'a/b\\c<d>e:f"g|h?i*j\u0000k\u001fl.pdf');
+
+    expect(key).toBe("portal/org1/c1/f1-a_b_c_d_e_f_g_h_i_j_k_l.pdf");
+  });
+
+  it("neutralise un nom qui ressemble à un chemin", () => {
+    const key = portalFileKey("org1", "c1", "f1", "../../etc/passwd");
+
+    expect(key.split("/")).toEqual(["portal", "org1", "c1", "f1-.._.._etc_passwd"]);
+  });
+
+  it("retire les points et espaces finaux (refusés par Windows)", () => {
+    expect(portalFileKey("org1", "c1", "f1", "rapport.pdf. . ")).toBe("portal/org1/c1/f1-rapport.pdf");
+  });
+
+  it.each([[""], ["   "], ["..."], [". ."]])("garde un nom non vide pour %j", (filename) => {
+    expect(portalFileKey("org1", "c1", "f1", filename)).toBe("portal/org1/c1/f1-fichier");
+  });
+
+  it("produit une clé que le pilote disque accepte pour tous ces noms", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "nolvi-names-"));
+    try {
+      const disk = new LocalDiskStorageBackend(join(dir, "root"), { minFreeBytes: 0 });
+      await disk.ensureReady();
+      for (const name of ["a/b.pdf", "x\\y.txt", "nul\u0000.pdf", "tab\t.pdf", "", "a//b", "?*.png"]) {
+        const key = portalFileKey("org1", "c1", "f1", name);
+        await disk.putObject("portal", key, Buffer.from("x"), "text/plain");
+        expect(await disk.statObjectSize("portal", key), name).toBe(1);
+      }
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

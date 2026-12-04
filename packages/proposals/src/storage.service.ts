@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { isAbsolute } from "node:path";
 import type { Readable } from "node:stream";
 import { Injectable, type OnModuleInit } from "@nestjs/common";
-import { LocalDiskStorageBackend } from "./local-disk-storage.backend";
+import { DEFAULT_MIN_FREE_BYTES, LocalDiskStorageBackend } from "./local-disk-storage.backend";
 import { S3StorageBackend } from "./s3-storage.backend";
 
 // StorageService — stocke / relit les PDF signés, factures, exports et fichiers du portail (DELIV-03).
@@ -34,6 +34,17 @@ export interface StorageBackend {
   presignedGetUrl(bucket: StorageBucketName, key: string, ttlSeconds: number): Promise<string | null>;
 }
 
+// Entier positif ou nul, en décimal strict ; vide ou absent = défaut. La validation Joi de l'API fait déjà échouer le
+// boot sur une valeur invalide : cette garde couvre un appel direct de la fabrique.
+function parseMinFreeBytes(raw: string | undefined): number {
+  const text = (raw ?? "").trim();
+  if (text === "") return DEFAULT_MIN_FREE_BYTES;
+  if (!/^\d+$/.test(text) || !Number.isSafeInteger(Number(text))) {
+    throw new Error("STORAGE_LOCAL_MIN_FREE_BYTES must be a non-negative integer");
+  }
+  return Number(text);
+}
+
 // Même normalisation que la validation Joi de l'API (trim, vide = s3) : les deux doivent toujours s'accorder.
 export function createStorageBackend(env: Record<string, string | undefined> = process.env): StorageBackend {
   const driver = (env.STORAGE_DRIVER ?? "").trim() || "s3";
@@ -43,7 +54,7 @@ export function createStorageBackend(env: Record<string, string | undefined> = p
     if (dir === "" || !isAbsolute(dir)) {
       throw new Error("STORAGE_LOCAL_DIR must be an absolute path when STORAGE_DRIVER is local");
     }
-    return new LocalDiskStorageBackend(dir);
+    return new LocalDiskStorageBackend(dir, { minFreeBytes: parseMinFreeBytes(env.STORAGE_LOCAL_MIN_FREE_BYTES) });
   }
   throw new Error('STORAGE_DRIVER must be "s3" or "local"');
 }
@@ -74,7 +85,20 @@ function truncateToBytes(text: string, maxBytes: number): string {
   return result;
 }
 
-function shortenPortalFilename(fileId: string, filename: string): string {
+// Le nom envoyé par un tiers entre dans la clé : "/" et "\" feraient des faux dossiers (ou une clé refusée par le
+// pilote disque), les caractères de contrôle et ceux que Windows interdit posent problème au pilote disque et aux
+// sauvegardes. Points et espaces finaux sont retirés (Windows les supprime en silence). Jamais vide.
+// Le nom complet d'origine reste en base (PortalFile.filename) pour l'affichage et le téléchargement.
+const PORTAL_FILENAME_FALLBACK = "fichier";
+
+function sanitizePortalFilename(filename: string): string {
+  // eslint-disable-next-line no-control-regex -- les caractères de contrôle sont justement ce qu'on retire
+  const cleaned = filename.replace(/[\0\\/<>:"|?*\x00-\x1f]/g, "_").replace(/[. ]+$/, "");
+  return cleaned === "" ? PORTAL_FILENAME_FALLBACK : cleaned;
+}
+
+function shortenPortalFilename(fileId: string, rawFilename: string): string {
+  const filename = sanitizePortalFilename(rawFilename);
   const prefix = `${fileId}-`;
   if (byteLength(prefix + filename) <= PORTAL_KEY_SEGMENT_MAX_BYTES) return filename;
   const dot = filename.lastIndexOf(".");

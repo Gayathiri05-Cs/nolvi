@@ -15,6 +15,7 @@ import { PortalDataService } from "./portal-data.service";
 vi.mock("@nolvi/db", () => ({ db: {} }));
 
 const SECRET = "test-portal-secret-32chars-minimum-ok";
+const FILE_ID = "6f1c1c1e-2b7c-4f43-9a3e-0d9b1f0c7a11";
 
 async function jwtFor(contactId: string, orgId: string): Promise<string> {
   return new SignJWT({ role: "client", contactId, orgId, scope: "client-portal" })
@@ -56,7 +57,7 @@ describe("PortalController GET files/:id/download (sans base)", () => {
       contentType: "application/pdf",
       stream: Readable.from([Buffer.from("octets")]),
     });
-    const res = await fetch(`${baseUrl}/portal/files/file-1/download`, {
+    const res = await fetch(`${baseUrl}/portal/files/${FILE_ID}/download`, {
       headers: { Authorization: `Bearer ${await jwtFor("contact-jwt", "org-jwt")}` },
     });
     expect(res.status).toBe(200);
@@ -67,19 +68,19 @@ describe("PortalController GET files/:id/download (sans base)", () => {
     );
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(res.headers.get("cache-control")).toBe("private, no-store");
-    expect(getFileForDownload).toHaveBeenCalledWith("file-1", "contact-jwt", "org-jwt");
+    expect(getFileForDownload).toHaveBeenCalledWith(FILE_ID, "contact-jwt", "org-jwt");
   });
 
   it("répond 404 quand le service ne trouve pas le fichier (autre contact, autre org ou inconnu)", async () => {
     getFileForDownload.mockResolvedValue(null);
-    const res = await fetch(`${baseUrl}/portal/files/file-1/download`, {
+    const res = await fetch(`${baseUrl}/portal/files/${FILE_ID}/download`, {
       headers: { Authorization: `Bearer ${await jwtFor("contact-y", "org-a")}` },
     });
     expect(res.status).toBe(404);
   });
 
   it("répond 401 sans JWT et n'interroge pas le service", async () => {
-    const res = await fetch(`${baseUrl}/portal/files/file-1/download`);
+    const res = await fetch(`${baseUrl}/portal/files/${FILE_ID}/download`);
     expect(res.status).toBe(401);
     expect(getFileForDownload).not.toHaveBeenCalled();
   });
@@ -89,16 +90,62 @@ describe("PortalController GET files/:id/download (sans base)", () => {
       .setProtectedHeader({ alg: "HS256" })
       .setExpirationTime("1h")
       .sign(new TextEncoder().encode("another-secret-another-secret-0123456789"));
-    const res = await fetch(`${baseUrl}/portal/files/file-1/download`, { headers: { Authorization: `Bearer ${forged}` } });
+    const res = await fetch(`${baseUrl}/portal/files/${FILE_ID}/download`, { headers: { Authorization: `Bearer ${forged}` } });
     expect(res.status).toBe(401);
     expect(getFileForDownload).not.toHaveBeenCalled();
   });
 
   it("ne lit jamais le contact ni l'org dans la requête (paramètres de requête ignorés)", async () => {
     getFileForDownload.mockResolvedValue(null);
-    await fetch(`${baseUrl}/portal/files/file-1/download?contactId=contact-x&orgId=org-x`, {
+    await fetch(`${baseUrl}/portal/files/${FILE_ID}/download?contactId=contact-x&orgId=org-x`, {
       headers: { Authorization: `Bearer ${await jwtFor("contact-jwt", "org-jwt")}` },
     });
-    expect(getFileForDownload).toHaveBeenCalledWith("file-1", "contact-jwt", "org-jwt");
+    expect(getFileForDownload).toHaveBeenCalledWith(FILE_ID, "contact-jwt", "org-jwt");
   });
+
+  it("sert application/octet-stream quand le type stocké n'est pas dans la liste acceptée à l'envoi", async () => {
+    getFileForDownload.mockResolvedValue({
+      filename: "page.html",
+      contentType: "text/html",
+      sizeBytes: 6,
+      stream: Readable.from([Buffer.from("<b>x</b>")]),
+    });
+    const res = await fetch(`${baseUrl}/portal/files/${FILE_ID}/download`, {
+      headers: { Authorization: `Bearer ${await jwtFor("contact-jwt", "org-jwt")}` },
+    });
+    await res.arrayBuffer().catch(() => undefined);
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("application/octet-stream");
+    expect(res.headers.get("content-security-policy")).toBe("sandbox; default-src 'none'");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(res.headers.get("content-disposition")).toMatch(/^attachment;/);
+  });
+
+  it("n'annonce pas de Content-Length quand la taille n'est pas connue", async () => {
+    getFileForDownload.mockResolvedValue({
+      filename: "a.pdf",
+      contentType: "application/pdf",
+      stream: Readable.from([Buffer.from("octets")]),
+    });
+    const res = await fetch(`${baseUrl}/portal/files/${FILE_ID}/download`, {
+      headers: { Authorization: `Bearer ${await jwtFor("contact-jwt", "org-jwt")}` },
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-length")).toBeNull();
+    expect(await res.text()).toBe("octets");
+  });
+
+  it.each([["x"], ["not-a-uuid"], ["..%2F..%2Fetc%2Fpasswd"], ["1234"], ["%00"]])(
+    "un identifiant mal formé (%s) répond 404, jamais 500, sans interroger le service",
+    async (id) => {
+      const res = await fetch(`${baseUrl}/portal/files/${id}/download`, {
+        headers: { Authorization: `Bearer ${await jwtFor("contact-jwt", "org-jwt")}` },
+      });
+
+      expect(res.status).toBe(404);
+      expect(getFileForDownload).not.toHaveBeenCalled();
+    },
+  );
 });

@@ -135,19 +135,19 @@ export class PortalDataService {
     fileId: string,
     contactId: string,
     orgId: string,
-  ): Promise<{ filename: string; contentType: string; stream: Readable } | null> {
+  ): Promise<{ filename: string; contentType: string; sizeBytes: number; stream: Readable } | null> {
     const row = await db
       .selectFrom("PortalFile")
       .where("id", "=", fileId)
       .where("contactId", "=", contactId)
       .where("orgId", "=", orgId)
-      .select(["filename", "contentType", "objectKey"])
+      .select(["filename", "contentType", "sizeBytes", "objectKey"])
       .executeTakeFirst();
     if (!row) return null;
 
     try {
       const stream = await this.storage.getPortalFileStream(row.objectKey);
-      return { filename: row.filename, contentType: row.contentType, stream };
+      return { filename: row.filename, contentType: row.contentType, sizeBytes: row.sizeBytes, stream };
     } catch (error) {
       // Seulement l'id du fichier et le code d'erreur : ni la clé d'objet ni un chemin disque (T-qgh-07).
       const code = (error as { code?: unknown } | null)?.code;

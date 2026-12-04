@@ -1,8 +1,8 @@
-import { Controller, Get, Header, Inject, NotFoundException, Param, Req, Res, StreamableFile, UseGuards } from "@nestjs/common";
+import { Controller, Get, Header, HttpStatus, Inject, NotFoundException, Param, ParseUUIDPipe, Req, Res, StreamableFile, UseGuards } from "@nestjs/common";
 import { AllowAnonymous } from "@thallesp/nestjs-better-auth";
 import { ClientPortalGuard, type PortalContact } from "./guards/client-portal.guard";
 import { PortalDataService } from "./portal-data.service";
-import { attachmentContentDisposition } from "./portal-file-download";
+import { attachmentContentDisposition, DOWNLOAD_CONTENT_SECURITY_POLICY, downloadContentType } from "./portal-file-download";
 
 // Sous-ensemble de la réponse HTTP utilisé pour libérer le flux si le client coupe le transfert.
 interface DownloadResponse {
@@ -60,12 +60,16 @@ export class PortalController {
   // autre org : 404 identique (T-qgh-02, T-8-idor). Toujours GET (T-4-write).
   // Le contenu est envoyé par un tiers (l'agence) : attachment + nosniff, posés ici car une installation native n'a pas
   // de Caddy devant l'API (T-qgh-03, T-qgh-04) ; no-store pour ne rien laisser dans un cache partagé.
+  // Défense en profondeur : CSP sandbox, type servi relu contre la liste acceptée à l'envoi (sinon octet-stream),
+  // Content-Length depuis la taille en base. L'id est un UUID (PortalFile.id) : un id mal formé répond 404, comme un
+  // id inconnu, sans toucher la base.
   @Get("files/:id/download")
   @Header("X-Content-Type-Options", "nosniff")
   @Header("Cache-Control", "private, no-store")
+  @Header("Content-Security-Policy", DOWNLOAD_CONTENT_SECURITY_POLICY)
   async downloadFile(
     @Req() req: { portalContact: PortalContact },
-    @Param("id") id: string,
+    @Param("id", new ParseUUIDPipe({ errorHttpStatusCode: HttpStatus.NOT_FOUND })) id: string,
     @Res({ passthrough: true }) res: DownloadResponse,
   ): Promise<StreamableFile> {
     const { contactId, orgId } = req.portalContact;
@@ -76,8 +80,9 @@ export class PortalController {
       if (!res.writableFinished) file.stream.destroy();
     });
     return new StreamableFile(file.stream, {
-      type: file.contentType,
+      type: downloadContentType(file.contentType),
       disposition: attachmentContentDisposition(file.filename),
+      length: file.sizeBytes,
     });
   }
 

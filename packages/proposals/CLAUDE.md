@@ -50,3 +50,5 @@ containers afterwards).
 - `@nolvi/invoicing` reuses `escapeHtml` and `renderVatBlock`: changing their output changes invoice PDFs.
 - `StorageService` stays the DI token. `STORAGE_DRIVER` (`s3` default, or `local`) picks the driver; the disk driver
   confines every key under `STORAGE_LOCAL_DIR` and `presignedGetObject` returns `null` in local mode.
+  The disk driver refuses writes (`InsufficientStorageError`, HTTP 507 in the API) when free space would fall under
+  `STORAGE_LOCAL_MIN_FREE_BYTES` (1 GiB default), reads with `O_NOFOLLOW`, and portal file names are sanitized in the key.

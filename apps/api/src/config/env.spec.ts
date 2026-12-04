@@ -304,6 +304,32 @@ describe("envValidationSchema — validation des secrets au boot", () => {
       }
     });
 
+    it("STORAGE_LOCAL_MIN_FREE_BYTES vaut 1 GiB quand il est absent, vide ou en espaces", () => {
+      for (const raw of [undefined, "", "  "]) {
+        const result = envValidationSchema.validate({
+          ...validInput,
+          ...(raw === undefined ? {} : { STORAGE_LOCAL_MIN_FREE_BYTES: raw }),
+        });
+        expect(result.error).toBeUndefined();
+        expect(String(result.value.STORAGE_LOCAL_MIN_FREE_BYTES), String(raw)).toBe("1073741824");
+      }
+    });
+
+    it("accepte un entier décimal (0 désactive la garde) et le rogne", () => {
+      for (const raw of ["0", " 5368709120 ", "1"]) {
+        const result = envValidationSchema.validate({ ...validInput, STORAGE_LOCAL_MIN_FREE_BYTES: raw });
+        expect(result.error, raw).toBeUndefined();
+        expect(String(result.value.STORAGE_LOCAL_MIN_FREE_BYTES)).toBe(raw.trim());
+      }
+    });
+
+    it("refuse un seuil négatif, décimal, en notation scientifique ou avec une unité, en citant la variable", () => {
+      for (const raw of ["-1", "1.5", "1e9", "10GB", "abc", "9".repeat(20)]) {
+        const result = envValidationSchema.validate({ ...validInput, STORAGE_LOCAL_MIN_FREE_BYTES: raw });
+        expect(result.error?.message, raw).toMatch(/STORAGE_LOCAL_MIN_FREE_BYTES/);
+      }
+    });
+
     it("accepte un STORAGE_LOCAL_DIR vide en mode s3 (variable inutilisée)", () => {
       expect(envValidationSchema.validate({ ...validInput, STORAGE_LOCAL_DIR: "" }).error).toBeUndefined();
     });

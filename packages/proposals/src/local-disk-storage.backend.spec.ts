@@ -1,9 +1,14 @@
-import { mkdir, mkdtemp, readFile, readdir, rm, stat, utimes, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { InvalidStorageKeyError, LocalDiskStorageBackend } from "./local-disk-storage.backend";
+import {
+  DEFAULT_MIN_FREE_BYTES,
+  InsufficientStorageError,
+  InvalidStorageKeyError,
+  LocalDiskStorageBackend,
+} from "./local-disk-storage.backend";
 
 // Le pilote disque est la surface de sécurité du mode local : confinement des clés sous la racine,
 // écriture atomique, droits 0600/0700. Chaque cas travaille dans un dossier temporaire jetable.
@@ -15,7 +20,8 @@ let backend: LocalDiskStorageBackend;
 beforeEach(async () => {
   sandbox = await mkdtemp(join(tmpdir(), "nolvi-disk-"));
   root = join(sandbox, "root");
-  backend = new LocalDiskStorageBackend(root);
+  // Seuil à 0 : ces cas ne dépendent pas de l'espace libre de la machine (la garde a ses propres cas plus bas).
+  backend = new LocalDiskStorageBackend(root, { minFreeBytes: 0 });
   await backend.ensureReady();
 });
 
@@ -307,5 +313,110 @@ describe("LocalDiskStorageBackend : atomicité", () => {
     expect(failure).not.toBeNull();
     expect(failure?.message).not.toContain(sandbox);
     expect(await readdir(join(root, ".tmp"))).toEqual([]);
+  });
+});
+
+// Sans limite, un compte qui envoie des fichiers en boucle remplit la partition de l'hôte (disque saturé = API et
+// base à l'arrêt). La garde refuse l'écriture quand l'espace libre passerait sous le seuil.
+describe("LocalDiskStorageBackend : espace libre minimal", () => {
+  const MIB = 1024 * 1024;
+
+  async function backendWithFree(minFreeBytes: number, freeBytes: () => Promise<number>) {
+    const guarded = new LocalDiskStorageBackend(root, { minFreeBytes, freeBytes });
+    await guarded.ensureReady();
+    return guarded;
+  }
+
+  it("le seuil par défaut est 1 GiB", () => {
+    expect(DEFAULT_MIN_FREE_BYTES).toBe(1073741824);
+  });
+
+  it("putObject refuse quand l'espace libre moins la taille passerait sous le seuil, sans rien écrire", async () => {
+    const guarded = await backendWithFree(100, async () => 150);
+
+    const failure = await failureOf(guarded.putObject("portal", "portal/o/c/f-a.pdf", Buffer.alloc(60), "application/pdf"));
+
+    expect(failure).toBeInstanceOf(InsufficientStorageError);
+    expect(failure).toMatchObject({ code: "InsufficientStorage", message: "insufficient storage space" });
+    expect(failure?.message).not.toContain(sandbox);
+    expect(await failureOf(guarded.statObjectSize("portal", "portal/o/c/f-a.pdf"))).toMatchObject({ code: "NoSuchKey" });
+    expect(await readdir(join(root, ".tmp"))).toEqual([]);
+  });
+
+  it("putObject accepte quand l'espace libre reste exactement au seuil", async () => {
+    const guarded = await backendWithFree(100, async () => 150);
+
+    await guarded.putObject("portal", "portal/o/c/f-a.pdf", Buffer.alloc(50), "application/pdf");
+
+    expect(await guarded.statObjectSize("portal", "portal/o/c/f-a.pdf")).toBe(50);
+  });
+
+  it("lit l'espace libre réel du disque (seuil impossible = refus, seuil 0 = accepté)", async () => {
+    const impossible = new LocalDiskStorageBackend(root, { minFreeBytes: Number.MAX_SAFE_INTEGER });
+    const failure = await failureOf(impossible.putObject("signed", "a/b", Buffer.from("x"), "text/plain"));
+    expect(failure).toBeInstanceOf(InsufficientStorageError);
+
+    await backend.putObject("signed", "a/b", Buffer.from("x"), "text/plain");
+    expect(await backend.statObjectSize("signed", "a/b")).toBe(1);
+  });
+
+  it("putObjectStream refuse avant de lire le flux quand l'espace libre est déjà sous le seuil", async () => {
+    const guarded = await backendWithFree(100, async () => 99);
+    const stream = Readable.from([Buffer.from("x")]);
+
+    const failure = await failureOf(guarded.putObjectStream("signed", "exports/o/e.zip", stream, "application/zip"));
+
+    expect(failure).toBeInstanceOf(InsufficientStorageError);
+    expect(await failureOf(guarded.statObjectSize("signed", "exports/o/e.zip"))).toMatchObject({ code: "NoSuchKey" });
+    expect(await readdir(join(root, ".tmp"))).toEqual([]);
+  });
+
+  it("putObjectStream s'arrête en cours de route quand l'espace libre passe sous le seuil, et nettoie", async () => {
+    // 1er appel (avant le flux) : large. Appels suivants (pendant le flux) : plus assez.
+    const reads = [10 * 1024 * MIB, 1 * MIB];
+    const guarded = await backendWithFree(512 * MIB, async () => reads.shift() ?? 0);
+    async function* big(): AsyncGenerator<Buffer> {
+      yield Buffer.alloc(9 * MIB);
+      yield Buffer.alloc(9 * MIB);
+      yield Buffer.alloc(9 * MIB);
+    }
+
+    const failure = await failureOf(guarded.putObjectStream("signed", "exports/o/e.zip", Readable.from(big()), "application/zip"));
+
+    expect(failure).toBeInstanceOf(InsufficientStorageError);
+    expect(await failureOf(guarded.statObjectSize("signed", "exports/o/e.zip"))).toMatchObject({ code: "NoSuchKey" });
+    expect(await readdir(join(root, ".tmp"))).toEqual([]);
+  });
+
+  it("un flux qui tient dans l'espace libre est écrit en entier", async () => {
+    const guarded = await backendWithFree(100, async () => 10 * 1024 * MIB);
+
+    await guarded.putObjectStream("signed", "exports/o/e.zip", Readable.from([Buffer.alloc(9 * MIB), Buffer.alloc(9 * MIB)]), "application/zip");
+
+    expect(await guarded.statObjectSize("signed", "exports/o/e.zip")).toBe(18 * MIB);
+  });
+});
+
+// O_NOFOLLOW : un lien symbolique posé sous la racine (par un autre processus ou une restauration de sauvegarde
+// piégée) ne doit jamais servir un fichier hors du bucket.
+describe("LocalDiskStorageBackend : liens symboliques (M1)", () => {
+  it.skipIf(process.platform === "win32")("refuse de lire un lien symbolique qui pointe hors de la racine", async () => {
+    const outside = join(sandbox, "outside-secret.txt");
+    await writeFile(outside, "secret hors racine");
+    await mkdir(join(root, "portal", "portal", "o", "c"), { recursive: true });
+    await symlink(outside, join(root, "portal", "portal", "o", "c", "f-evil.txt"));
+
+    const getFailure = await failureOf(backend.getObjectStream("portal", "portal/o/c/f-evil.txt"));
+    const sizeFailure = await failureOf(backend.statObjectSize("portal", "portal/o/c/f-evil.txt"));
+
+    expect(getFailure).toMatchObject({ code: "NoSuchKey" });
+    expect(sizeFailure).toMatchObject({ code: "NoSuchKey" });
+    expect(getFailure?.message).not.toContain("secret");
+  });
+
+  it.skipIf(process.platform === "win32")("lit toujours un fichier ordinaire", async () => {
+    await backend.putObject("portal", "portal/o/c/f-ok.txt", Buffer.from("ok"), "text/plain");
+
+    expect((await readAll(await backend.getObjectStream("portal", "portal/o/c/f-ok.txt"))).toString()).toBe("ok");
   });
 });

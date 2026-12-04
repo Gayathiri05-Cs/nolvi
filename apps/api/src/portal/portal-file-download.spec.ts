@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { attachmentContentDisposition, portalFileDownloadPath } from "./portal-file-download";
+import {
+  attachmentContentDisposition,
+  DOWNLOAD_CONTENT_SECURITY_POLICY,
+  downloadContentType,
+  PORTAL_ACCEPTED_MIME,
+  portalFileDownloadPath,
+} from "./portal-file-download";
 
 describe("portalFileDownloadPath", () => {
   it("renvoie le chemin same-origin de téléchargement d'un fichier", () => {
@@ -61,5 +67,34 @@ describe("attachmentContentDisposition", () => {
 
   it("se replie sur file pour un nom d'espaces ou de caractères de contrôle seuls", () => {
     expect(fallbackOf(attachmentContentDisposition("   "))).toBe("file");
+  });
+});
+
+describe("downloadContentType", () => {
+  it.each([...PORTAL_ACCEPTED_MIME])("sert tel quel le type accepté à l'envoi %s", (type) => {
+    expect(downloadContentType(type)).toBe(type);
+  });
+
+  it.each([["text/html"], ["image/svg+xml"], ["application/xhtml+xml"], ["text/javascript"], ["application/x-sh"], [""], ["n'importe quoi"]])(
+    "sert %j en application/octet-stream",
+    (type) => {
+      expect(downloadContentType(type)).toBe("application/octet-stream");
+    },
+  );
+
+  it("normalise la casse et les paramètres avant de comparer", () => {
+    expect(downloadContentType("Application/PDF")).toBe("application/pdf");
+    expect(downloadContentType("text/plain; charset=utf-8")).toBe("text/plain");
+    expect(downloadContentType("text/html; charset=utf-8")).toBe("application/octet-stream");
+  });
+
+  it("n'accepte jamais un type actif dans la liste d'envoi", () => {
+    for (const type of ["text/html", "image/svg+xml", "application/xhtml+xml"]) expect(PORTAL_ACCEPTED_MIME.has(type)).toBe(false);
+  });
+});
+
+describe("DOWNLOAD_CONTENT_SECURITY_POLICY", () => {
+  it("sandbox sans aucune source", () => {
+    expect(DOWNLOAD_CONTENT_SECURITY_POLICY).toBe("sandbox; default-src 'none'");
   });
 });
