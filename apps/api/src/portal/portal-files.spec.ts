@@ -1,5 +1,5 @@
 import { SignJWT } from "jose";
-import { StorageService } from "@nolvi/proposals";
+import type { StorageService as StorageServiceType } from "@nolvi/proposals";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { bootTestApp } from "../test-app";
 
@@ -101,8 +101,12 @@ describe("e2e /api/contacts/:id/portal-files + /portal/files (PORT-05/06 + T-8-i
   let fileXId: string;
   const FILE_X_CONTENT = Buffer.from("hello portal file");
 
+  // Import dynamique : @nolvi/proposals charge @nolvi/db, qui exige DATABASE_URL, posé par bootTestApp.
+  let StorageService: typeof StorageServiceType;
+
   beforeAll(async () => {
     app = await bootTestApp();
+    ({ StorageService } = await import("@nolvi/proposals"));
 
     // --- Org A setup ---
     ownerACookie = await signup(app.baseUrl, "portal-files-ownerA");
