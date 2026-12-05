@@ -114,9 +114,11 @@ mkdir -p "$out_arg"
 out_dir="$(cd "$out_arg" && pwd)"
 
 container=""
+stage=""
 cleanup() {
   local status=$?
   if [ -n "$container" ]; then docker rm -f "$container" >/dev/null 2>&1 || true; fi
+  if [ -n "$stage" ]; then rm -rf "$stage"; fi
   exit "$status"
 }
 trap cleanup EXIT
@@ -148,10 +150,43 @@ build_api() {
   container=""
 }
 
+# web et portal : la racine statique de l'image nginx testée (le build Vite), sans rebuild. Aucune configuration
+# d'exécution n'existe (URLs relatives, même origine) et la clé publique Stripe est absente exactement comme dans
+# l'image web publiée. Le 50x.html est la page par défaut de nginx, pas une sortie de Vite.
+build_static() {
+  local component="$1" file top image
+  file="$(artefact_name "$component")"
+  top="nolvi-${component}-${version}"
+  image="$(image_of "$component")"
+  stage="$(mktemp -d)"
+  container="nolvi-artefacts-${component}-$$-$(date +%s)"
+  log "${component} : extraction de /usr/share/nginx/html de ${image}"
+  docker create --name "$container" "$image" >/dev/null
+  docker cp "${container}:/usr/share/nginx/html" "$(host_path "$stage")/${top}"
+  docker rm -f "$container" >/dev/null
+  container=""
+  rm -f "${stage}/${top}/50x.html"
+  # Dossier courant = stage et noms nus : GNU tar sous Windows lit « C:/... » comme un hôte distant.
+  (cd "$stage" && tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@${source_date_epoch}" -cf - "$top")     | gzip -n -9 > "${out_dir}/${file}"
+  rm -rf "$stage"
+  stage=""
+}
+
+# facturx : les fichiers suivis de HEAD (le commit des images), sans tests/. Le schematron et les XSD viennent de la
+# roue factur-x, les polices de apt : aucune donnée hors de app/. Sans Docker, ce qui rend ce composant testable en local.
+build_facturx() {
+  local file top
+  file="$(artefact_name facturx)"
+  top="nolvi-facturx-${version}"
+  log "facturx : archive de services/facturx à ${revision}"
+  git archive --format=tar --prefix="${top}/" "HEAD:services/facturx" app pyproject.toml uv.lock .python-version     | gzip -n -9 > "${out_dir}/${file}"
+}
+
 for component in "${requested[@]}"; do
   case "$component" in
     api) build_api ;;
-    *) fail "composant ${component} : pas encore pris en charge par ce script" ;;
+    web | portal) build_static "$component" ;;
+    facturx) build_facturx ;;
   esac
 done
 

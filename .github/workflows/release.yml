@@ -10,8 +10,12 @@
 # images : les images poussées sont exactement celles testées dans ce job, et le jeton d'écriture n'existe que là.
 #
 # Mêmes commandes que le dry run local (scripts/release-dry-run.sh) : scripts/release.mjs version et notes,
-# scripts/release-images.sh, scripts/release-smoke.sh. Aucune installation pnpm : la garde de checkout propre de
-# release-images.sh refuse tout fichier non suivi dans le checkout.
+# scripts/release-images.sh, scripts/release-smoke.sh, puis les artefacts pour une installation sans Docker :
+# scripts/release-artefacts.sh (quatre tarballs et SHA256SUMS, tirés des images testées) et
+# scripts/release-artefacts-smoke.sh (contrôle de contenu, démarrage de l'API sur Debian 12). Les deux jobs les
+# construisent et les contrôlent ; seul publish les joint au brouillon, derrière la même garde. Aucune installation
+# pnpm sur le runner : la garde de checkout propre de release-images.sh refuse tout fichier non suivi dans le
+# checkout, et les artefacts sont écrits dans RUNNER_TEMP, hors du checkout.
 #
 # Le tag et les entrées n'arrivent dans les scripts que par env: (jamais d'expression dans un run), et
 # scripts/release.mjs valide le tag (vX.Y ou vX.Y.Z) avant tout usage.
@@ -76,6 +80,12 @@ jobs:
       - name: Smoke à froid et exercice opérateur
         run: bash scripts/release-smoke.sh "$VERSION"
 
+      - name: Artefacts sans Docker
+        run: bash scripts/release-artefacts.sh "$VERSION" "$RUNNER_TEMP/artefacts"
+
+      - name: Smoke des artefacts (Debian 12)
+        run: bash scripts/release-artefacts-smoke.sh "$VERSION" "$RUNNER_TEMP/artefacts"
+
   publish:
     name: publish
     if: ${{ vars.NOLVI_RELEASE_PUBLISH == 'true' && (github.event_name == 'push' || inputs.publish) }}
@@ -116,16 +126,24 @@ jobs:
       - name: Smoke à froid et exercice opérateur
         run: bash scripts/release-smoke.sh "$VERSION"
 
+      - name: Artefacts sans Docker
+        run: bash scripts/release-artefacts.sh "$VERSION" "$RUNNER_TEMP/artefacts"
+
+      - name: Smoke des artefacts (Debian 12)
+        run: bash scripts/release-artefacts-smoke.sh "$VERSION" "$RUNNER_TEMP/artefacts"
+
       # Avant tout push : un brouillon est invisible, et la création vérifie le tag (--verify-tag). Si elle échoue
-      # (release déjà existante, tag absent), aucune image publique n'est sortie sans release. GitHub renomme un
-      # asset dont le nom commence par un point (.env.example deviendrait default.env.example) : le modèle
-      # d'environnement est publié sous le nom nolvi.env.example, celui que docs/self-hosting.md télécharge.
+      # (release déjà existante, tag absent), aucune image publique n'est sortie sans release. Une seule création,
+      # atomique : le brouillon reçoit les trois fichiers d'installation, les quatre artefacts et SHA256SUMS, ou
+      # rien. GitHub renomme un asset dont le nom commence par un point (.env.example deviendrait
+      # default.env.example) : le modèle d'environnement est publié sous le nom nolvi.env.example, celui que
+      # docs/self-hosting.md télécharge.
       - name: Release brouillon
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp .env.example "$RUNNER_TEMP/nolvi.env.example"
-          gh release create "$RELEASE_TAG" --draft --verify-tag --title "Nolvi $VERSION" --notes-file "$RUNNER_TEMP/notes.md" docker-compose.release.yml "$RUNNER_TEMP/nolvi.env.example" Caddyfile
+          gh release create "$RELEASE_TAG" --draft --verify-tag --title "Nolvi $VERSION" --notes-file "$RUNNER_TEMP/notes.md" docker-compose.release.yml "$RUNNER_TEMP/nolvi.env.example" Caddyfile "$RUNNER_TEMP/artefacts/"*
 
       - name: Connexion à GHCR
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0

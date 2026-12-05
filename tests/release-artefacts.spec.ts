@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -284,6 +284,85 @@ describe("checkEntries, règles communes", () => {
   });
 });
 
+describe("checkEntries web et portal", () => {
+  const staticFixture = (component: "web" | "portal"): Entry[] => {
+    const top = `nolvi-${component}-${VERSION}`;
+    return [dir(top), dir(`${top}/assets`), file(`${top}/index.html`), file(`${top}/assets/index-4f2a.js`), file(`${top}/favicon.svg`)];
+  };
+
+  it.each(["web", "portal"] as const)("ne signale rien pour une racine statique complète (%s)", (component) => {
+    expect(checkEntries(component, VERSION, staticFixture(component))).toEqual([]);
+  });
+
+  it.each(["web", "portal"] as const)("exige index.html et au moins un assets/*.js (%s)", (component) => {
+    // Arrange
+    const withoutIndex = staticFixture(component).filter((entry) => !entry.path.endsWith("index.html"));
+    const withoutScript = staticFixture(component).filter((entry) => !entry.path.endsWith(".js"));
+
+    // Act
+    const noIndex = checkEntries(component, VERSION, withoutIndex);
+    const noScript = checkEntries(component, VERSION, withoutScript);
+
+    // Assert
+    expect(noIndex).toHaveLength(1);
+    expect(noIndex[0]).toContain("index.html");
+    expect(noScript).toHaveLength(1);
+    expect(noScript[0]).toContain("assets/*.js");
+  });
+
+  it.each(["web", "portal"] as const)("refuse la page 50x.html de nginx (%s)", (component) => {
+    const entries = [...staticFixture(component), file(`nolvi-${component}-${VERSION}/50x.html`)];
+
+    expect(checkEntries(component, VERSION, entries).some((p) => p.includes("50x.html"))).toBe(true);
+  });
+
+  it("applique aussi les règles communes (fichier .env refusé)", () => {
+    const entries = [...staticFixture("web"), file(`nolvi-web-${VERSION}/.env`)];
+
+    expect(checkEntries("web", VERSION, entries).some((p) => p.includes(".env"))).toBe(true);
+  });
+});
+
+describe("checkEntries facturx", () => {
+  const FX_TOP = `nolvi-facturx-${VERSION}`;
+  const fxFixture = (): Entry[] => [
+    dir(FX_TOP),
+    dir(`${FX_TOP}/app`),
+    dir(`${FX_TOP}/app/templates`),
+    file(`${FX_TOP}/app/main.py`),
+    file(`${FX_TOP}/app/templates/invoice.html.j2`),
+    file(`${FX_TOP}/pyproject.toml`),
+    file(`${FX_TOP}/uv.lock`),
+    file(`${FX_TOP}/.python-version`),
+  ];
+
+  it("ne signale rien pour une source complète", () => {
+    expect(checkEntries("facturx", VERSION, fxFixture())).toEqual([]);
+  });
+
+  it.each(["app/main.py", "app/templates/invoice.html.j2", "pyproject.toml", "uv.lock", ".python-version"])(
+    "signale l'entrée requise absente : %s",
+    (rel) => {
+      const entries = fxFixture().filter((entry) => entry.path !== `${FX_TOP}/${rel}`);
+
+      const problems = checkEntries("facturx", VERSION, entries);
+
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toContain(rel);
+    },
+  );
+
+  it.each([
+    ["tests/", file(`${FX_TOP}/tests/test_cii.py`)],
+    [".venv/", file(`${FX_TOP}/.venv/pyvenv.cfg`)],
+    ["__pycache__", file(`${FX_TOP}/app/__pycache__/main.cpython-312.pyc`)],
+  ])("refuse %s", (name, extra) => {
+    const problems = checkEntries("facturx", VERSION, [...fxFixture(), extra]);
+
+    expect(problems.some((p) => p.includes(name.replace(/\/$/, "")))).toBe(true);
+  });
+});
+
 describe("writeChecksums et verifyArtefactDir", () => {
   const names = (v: string): string[] => [
     artefactFileName("api", v),
@@ -525,6 +604,67 @@ describe("scripts/release-artefacts.sh : refus avant tout appel à docker", () =
       const code = codeLines(rel).join("\n");
       expect(code, rel).not.toMatch(/docker push|docker login|release-push|gh release|docker tag/);
     }
+  });
+});
+
+describe("facturx : construction, contrôle et smoke réels, sans Docker", () => {
+  const slash = (p: string): string => p.replace(/\\/g, "/");
+  const bash = (...args: string[]) => spawnSync("bash", args, { cwd: ROOT, encoding: "utf8" });
+  const TARBALL = "nolvi-facturx-9.9.9.tar.gz";
+
+  it("écrit exactement le tarball et SHA256SUMS, puis le smoke de structure réussit", () => {
+    // Arrange
+    const out = slash(join(tempDir(), "out"));
+
+    // Act
+    const build = bash("scripts/release-artefacts.sh", "9.9.9", out, "facturx");
+    const smoke = bash("scripts/release-artefacts-smoke.sh", "9.9.9", out, "--no-boot", "facturx");
+
+    // Assert
+    expect(build.status, build.stderr).toBe(0);
+    expect(readdirSync(out).sort()).toEqual(["SHA256SUMS", TARBALL]);
+    expect(build.stdout).toContain("Nothing was pushed.");
+    expect(smoke.status, smoke.stderr).toBe(0);
+    expect(smoke.stdout).toMatch(/^\[release-artefacts-smoke\] SUCCESS/m);
+  });
+
+  it("le smoke échoue quand un octet du tarball change", () => {
+    // Arrange
+    const out = slash(join(tempDir(), "out"));
+    expect(bash("scripts/release-artefacts.sh", "9.9.9", out, "facturx").status).toBe(0);
+    const bytes = readFileSync(join(out, TARBALL));
+    bytes[bytes.length - 1] ^= 0xff;
+    writeFileSync(join(out, TARBALL), bytes);
+
+    // Act
+    const smoke = bash("scripts/release-artefacts-smoke.sh", "9.9.9", out, "--no-boot", "facturx");
+
+    // Assert
+    expect(smoke.status).not.toBe(0);
+    expect(smoke.stdout).not.toContain("SUCCESS");
+  });
+});
+
+describe("scripts/release-dry-run.sh : artefacts", () => {
+  const dryRun = (): string => codeLines("scripts/release-dry-run.sh").join("\n");
+
+  it("documente et gère --no-artefacts et --artefacts-dir, sans pousser ni créer de tag", () => {
+    const text = dryRun();
+
+    expect(text).toContain("--no-artefacts)");
+    expect(text).toContain("--artefacts-dir)");
+    expect(text).toContain("bash scripts/release-artefacts.sh");
+    expect(text).toContain("bash scripts/release-artefacts-smoke.sh");
+    expect(text).toContain("--no-boot");
+    expect(text).toContain("Nothing was pushed, no tag was created.");
+  });
+
+  it("développe les tableaux sans variable non liée quand ils sont vides (bash 3.2)", () => {
+    const bare = dryRun()
+      .split("\n")
+      .filter((line) => /"\$\{(services|boot_args)\[@\]\}"/.test(line) && !line.includes("[@]+"));
+
+    expect(bare).toEqual([]);
   });
 });
 

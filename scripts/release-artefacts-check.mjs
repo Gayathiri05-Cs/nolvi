@@ -106,7 +106,8 @@ function patternRegExp(pattern, anyDepthBelow = false) {
 const DB_PACKAGE = "node_modules/.pnpm/@nolvi+db@*/node_modules/@nolvi/db";
 
 // Règles propres à chaque composant, en données : entrées requises (chemin relatif au dossier racine), premiers
-// niveaux autorisés et motifs interdits. Les tables web, portal et facturx se remplissent avec leur construction.
+// niveaux autorisés et motifs interdits. Un motif interdit porte soit un chemin relatif (pattern), soit un nom de
+// dossier refusé à toute profondeur (segment).
 const RULES = {
   api: {
     required: [
@@ -136,9 +137,43 @@ const RULES = {
       { pattern: "node_modules/.pnpm/vitest@*", why: "arbre de développement (vitest) livré" },
     ],
   },
-  web: { required: [], requiredPrefixes: [], allowedTop: null, forbidden: [] },
-  portal: { required: [], requiredPrefixes: [], allowedTop: null, forbidden: [] },
-  facturx: { required: [], requiredPrefixes: [], allowedTop: null, forbidden: [] },
+  // Racine statique de l'image nginx (build Vite) : le 50x.html de la page nginx par défaut n'en fait pas partie.
+  web: {
+    required: [
+      { pattern: "index.html", type: "file" },
+      { pattern: "assets/*.js", type: "file" },
+    ],
+    requiredPrefixes: [],
+    allowedTop: null,
+    forbidden: [{ pattern: "50x.html", why: "page nginx par défaut livrée" }],
+  },
+  portal: {
+    required: [
+      { pattern: "index.html", type: "file" },
+      { pattern: "assets/*.js", type: "file" },
+    ],
+    requiredPrefixes: [],
+    allowedTop: null,
+    forbidden: [{ pattern: "50x.html", why: "page nginx par défaut livrée" }],
+  },
+  // Source du service Factur-X de HEAD sans tests ni environnement local : les données (schematron, XSD) viennent de
+  // la roue factur-x et les polices de apt.
+  facturx: {
+    required: [
+      { pattern: "app/main.py", type: "file" },
+      { pattern: "app/templates/invoice.html.j2", type: "file" },
+      { pattern: "pyproject.toml", type: "file" },
+      { pattern: "uv.lock", type: "file" },
+      { pattern: ".python-version", type: "file" },
+    ],
+    requiredPrefixes: [],
+    allowedTop: ["app", "pyproject.toml", "uv.lock", ".python-version"],
+    forbidden: [
+      { pattern: "tests", why: "dossier de tests livré" },
+      { pattern: ".venv", why: "environnement virtuel livré" },
+      { segment: "__pycache__", why: "cache Python livré" },
+    ],
+  },
 };
 
 const isAbsolutePath = (p) => p.startsWith("/") || /^[A-Za-z]:/.test(p);
@@ -216,9 +251,9 @@ export function checkEntries(component, version, entries) {
       problems.push(`entrée de premier niveau inattendue : ${name} (autorisés : ${rules.allowedTop.join(", ")})`);
     }
   }
-  for (const { pattern, why } of rules.forbidden) {
-    const matcher = patternRegExp(pattern, true);
-    const hit = relatives.find(({ rel }) => matcher.test(rel));
+  for (const { pattern, segment, why } of rules.forbidden) {
+    const matcher = pattern === undefined ? null : patternRegExp(pattern, true);
+    const hit = relatives.find(({ rel }) => (matcher ? matcher.test(rel) : rel.split("/").includes(segment)));
     if (hit) problems.push(`${why} : ${hit.entry.path}`);
   }
   return problems;

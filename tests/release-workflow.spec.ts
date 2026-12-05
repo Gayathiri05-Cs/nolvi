@@ -214,7 +214,14 @@ describe(".github/workflows/release.yml (D-04)", () => {
   const raw = read(WORKFLOW);
   const workflow = parse(raw) as Workflow;
   const GATE = "vars.NOLVI_RELEASE_PUBLISH == 'true'";
-  const PIPELINE = ["scripts/release.mjs version", "scripts/release.mjs notes", "scripts/release-images.sh", "scripts/release-smoke.sh"];
+  const PIPELINE = [
+    "scripts/release.mjs version",
+    "scripts/release.mjs notes",
+    "scripts/release-images.sh",
+    "scripts/release-smoke.sh",
+    "scripts/release-artefacts.sh",
+    "scripts/release-artefacts-smoke.sh",
+  ];
   const runOf = (job: WorkflowJob): string[] => job.steps.map((step) => step.run ?? "");
   const indexOf = (job: WorkflowJob, needle: string): number => runOf(job).findIndex((run) => run.includes(needle));
   const RELEASE_ENV_ASSET = "nolvi.env.example";
@@ -251,12 +258,15 @@ describe(".github/workflows/release.yml (D-04)", () => {
   it("seul publish se connecte à GHCR, crée la release brouillon puis pousse, tout après le smoke", () => {
     const { "dry-run": dryRun, publish } = workflow.jobs;
     const smoke = indexOf(publish, "scripts/release-smoke.sh");
+    const artefactsSmoke = indexOf(publish, "scripts/release-artefacts-smoke.sh");
     const login = publish.steps.findIndex((step) => (step.uses ?? "").startsWith("docker/login-action@"));
     const push = indexOf(publish, "scripts/release-push.sh");
     const draft = indexOf(publish, "gh release create");
 
     expect(JSON.stringify(dryRun)).not.toMatch(/docker\/login-action|release-push\.sh|gh release/);
     expect(draft).toBeGreaterThan(smoke);
+    // Les artefacts sont construits et contrôlés avant la création du brouillon qui les joint.
+    expect(draft).toBeGreaterThan(artefactsSmoke);
     // MD-01 : le brouillon (qui vérifie le tag) existe avant la première image publique.
     expect(login).toBeGreaterThan(draft);
     expect(push).toBeGreaterThan(login);
@@ -282,6 +292,21 @@ describe(".github/workflows/release.yml (D-04)", () => {
 
     for (const part of ["--draft", "--verify-tag", "--notes-file", "docker-compose.release.yml", RELEASE_ENV_ASSET, "Caddyfile"]) {
       expect(line, part).toContain(part);
+    }
+  });
+
+  it("la création du brouillon joint les artefacts sans Docker, et seul le job publish les envoie", () => {
+    const { "dry-run": dryRun, publish } = workflow.jobs;
+    const line = runOf(publish).find((run) => run.includes("gh release create")) ?? "";
+
+    expect(line).toContain('"$RUNNER_TEMP/artefacts/"*');
+    expect(JSON.stringify(dryRun)).not.toContain("gh release");
+    // Les deux jobs écrivent au même endroit : ce que publish joint est ce que le smoke de ce job a contrôlé.
+    for (const job of [dryRun, publish]) {
+      const build = runOf(job).find((run) => run.includes("scripts/release-artefacts.sh")) ?? "";
+      const check = runOf(job).find((run) => run.includes("scripts/release-artefacts-smoke.sh")) ?? "";
+      expect(build).toContain('"$RUNNER_TEMP/artefacts"');
+      expect(check).toContain('"$RUNNER_TEMP/artefacts"');
     }
   });
 
@@ -322,7 +347,13 @@ describe("publication jamais appelée par le dry run (D-04)", () => {
       .split(/\r?\n/)
       .filter((line) => !/^\s*#/.test(line));
 
-  it.each(["scripts/release-dry-run.sh", "scripts/release-smoke.sh"])("%s ne pousse ni ne se connecte", (rel) => {
+  it.each([
+    "scripts/release-dry-run.sh",
+    "scripts/release-smoke.sh",
+    "scripts/release-artefacts.sh",
+    "scripts/release-artefacts-smoke.sh",
+    "scripts/release-api-artefact.sh",
+  ])("%s ne pousse ni ne se connecte", (rel) => {
     expect(codeLines(rel).filter((line) => /release-push\.sh|docker push|docker login/.test(line))).toEqual([]);
   });
 
