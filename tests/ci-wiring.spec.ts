@@ -47,6 +47,7 @@ const PHASE_SPECS = [
   "tests/i18n-docs.spec.ts",
   "tests/phase1-ops-guards.spec.ts",
   "tests/nolvi-version.spec.ts",
+  "tests/release-artefacts.spec.ts",
 ];
 
 // Gardes racine d'avant la phase qui n'étaient pas lancées par la CI (parité et clés de traduction, français en dur,

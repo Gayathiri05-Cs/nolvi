@@ -157,6 +157,7 @@ jobs:
           tests/oss-community.spec.ts tests/cla-workflow.spec.ts tests/portal-image.spec.ts tests/dev-setup.spec.ts
           tests/public-docs.spec.ts tests/readme-releasing.spec.ts tests/ci-wiring.spec.ts tests/docs-links.spec.ts
           tests/i18n-docs.spec.ts tests/phase1-ops-guards.spec.ts tests/nolvi-version.spec.ts
+          tests/release-artefacts.spec.ts
           tests/i18n-parity.spec.ts tests/i18n-keys.spec.ts tests/i18n-hardcoded-french.spec.ts
           tests/visible-text-dashes.spec.ts tests/facturx-error-map.spec.ts
 
