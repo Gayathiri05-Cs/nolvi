@@ -8,7 +8,9 @@ set -euo pipefail
 # 1. Toujours : node scripts/release-artefacts-check.mjs check (SHA256SUMS, règles de contenu, planchers de taille).
 # 2. Si api est demandé (ou aucun composant) et sans --no-boot : l'archive de l'API est extraite dans une image
 #    node bookworm-slim (Debian 12, Node 24, mêmes paquets d'exécution que apps/api/Dockerfile) reliée à un
-#    PostgreSQL 16, puis lancée avec ./start.sh. Sondes : migrations convergées, ligne du code d'installation,
+#    PostgreSQL 16, puis lancée avec ./start.sh. Comme dans docs/self-hosting.md : extraction en root avec
+#    --no-same-owner, fichiers à root, API lancée par un utilisateur sans privilège (node, uid 1000, HOME inscriptible
+#    pour Chromium) qui ne peut pas écrire dans l'arbre. Sondes : migrations convergées, ligne du code d'installation,
 #    GET /health 200 deux fois, import de dist/cli.js. Aucun port n'est publié sur l'hôte.
 #
 # Secrets : node scripts/init-env.mjs écrit un environnement aux secrets aléatoires dans un dossier mktemp hors du
@@ -36,6 +38,10 @@ PROBE_TRIES=90
 PROBE_DELAY_S=2
 API_PORT=3000
 INSTALL_ROOT="/opt/nolvi"
+# Utilisateur de l'image node, avec un HOME inscriptible : il lance l'API, root possède l'arbre installé.
+RUN_USER="node"
+# Copie de l'environnement lisible par RUN_USER (le dossier monté appartient à l'utilisateur de l'hôte, en 700).
+RUN_ENV="/tmp/api.env"
 # Variables de l'environnement généré dont la valeur est masquée dans le log de la CI (secrets et URL avec mot de
 # passe) ; les autres (URL publiques, chemins, modes) restent lisibles. MINIO_ACCESS_KEY est un nom d'utilisateur
 # (« nolvi ») : le masquer remplacerait chaque « nolvi » du log, noms d'images compris.
@@ -183,14 +189,24 @@ esac
 file="$(node scripts/release-artefacts-check.mjs name api "$version")"
 top="${INSTALL_ROOT}/nolvi-api-${version}"
 docker exec -e ARTEFACT_FILE="$file" -e INSTALL_ROOT="$INSTALL_ROOT" "$boot_container" bash -c \
-  'mkdir -p "$INSTALL_ROOT" && tar -xzf "/artefacts/$ARTEFACT_FILE" -C "$INSTALL_ROOT"'
+  'mkdir -p "$INSTALL_ROOT" && tar -xzf "/artefacts/$ARTEFACT_FILE" --no-same-owner -C "$INSTALL_ROOT"'
+
+owners="$(docker exec -e TOP="$top" "$boot_container" sh -c 'find "$TOP" ! -user root | wc -l')"
+[ "$owners" = "0" ] || fail "${owners} chemin(s) de ${top} n'appartiennent pas à root après extraction"
+docker exec -u "$RUN_USER" -e TOP="$top" "$boot_container" sh -c '! touch "$TOP/.probe" 2>/dev/null' ||
+  fail "${RUN_USER} peut écrire dans ${top}"
+log "arbre à root, non inscriptible par ${RUN_USER}"
+
+docker exec -e RUN_USER="$RUN_USER" -e RUN_ENV="$RUN_ENV" "$boot_container" sh -c \
+  'install -m 600 -o "$RUN_USER" -g "$RUN_USER" /smoke-env/smoke.env "$RUN_ENV"'
 
 # Valeurs que le compose fige pour l'api ; aucun MinIO ne tourne (StorageService le tolère au démarrage) et
 # FACTURX_URL reste absent (l'API avertit seulement). start.sh est lancé comme exécutable : cela prouve le bit x.
-log "lancement de ${top}/start.sh"
-docker exec -d -e START_SH="${top}/start.sh" -e API_PORT="$API_PORT" "$boot_container" bash -c '
+log "lancement de ${top}/start.sh par ${RUN_USER}"
+docker exec -d -u "$RUN_USER" -e START_SH="${top}/start.sh" -e API_PORT="$API_PORT" -e RUN_ENV="$RUN_ENV" \
+  "$boot_container" bash -c '
   set -a
-  . /smoke-env/smoke.env
+  . "$RUN_ENV"
   set +a
   export PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
   export PORT="$API_PORT"

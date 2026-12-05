@@ -367,7 +367,7 @@ describe("checkEntries, règles communes", () => {
 describe("checkEntries web et portal", () => {
   const staticFixture = (component: "web" | "portal"): Entry[] => {
     const top = `nolvi-${component}-${VERSION}`;
-    return [dir(top), dir(`${top}/assets`), file(`${top}/index.html`), file(`${top}/assets/index-4f2a.js`), file(`${top}/favicon.svg`)];
+    return [dir(top), dir(`${top}/assets`), file(`${top}/index.html`), file(`${top}/assets/index-4f2a.js`)];
   };
 
   it.each(["web", "portal"] as const)("ne signale rien pour une racine statique complète (%s)", (component) => {
@@ -394,6 +394,14 @@ describe("checkEntries web et portal", () => {
     const entries = [...staticFixture(component), file(`nolvi-${component}-${VERSION}/50x.html`)];
 
     expect(checkEntries(component, VERSION, entries).some((p) => p.includes("50x.html"))).toBe(true);
+  });
+
+  it.each(["web", "portal"] as const)("refuse un fichier de premier niveau hors index.html et assets (%s)", (component) => {
+    const entries = [...staticFixture(component), file(`nolvi-${component}-${VERSION}/config.json`)];
+
+    expect(checkEntries(component, VERSION, entries)).toEqual([
+      "entrée de premier niveau inattendue : config.json (autorisés : index.html, assets)",
+    ]);
   });
 
   it("applique aussi les règles communes (fichier .env refusé)", () => {
@@ -589,10 +597,18 @@ describe("lockDrift : arbre de pnpm deploy contre pnpm-lock.yaml", () => {
     expect(lockDrift("lockfileVersion: '9.0'\n", ROOT_LOCK, []).some((p) => p.includes("vide"))).toBe(true);
   });
 
-  it("ignore un dossier de store au nom tronqué par pnpm (couvert par lock.yaml)", () => {
-    expect(lockDrift(lock(["a@1.0.0", "integrity: sha512-AAA"]), ROOT_LOCK, ["@tiptap+extension-ordered-l_546ddd"])).toEqual(
-      [],
-    );
+  it("accepte un dossier de store au nom tronqué quand une entrée de lock.yaml commence par ce nom", () => {
+    const deployed = lock(["a@1.0.0", "integrity: sha512-AAA"], ["@scope/b@2.0.0", "integrity: sha512-BBB"]);
+
+    expect(lockDrift(deployed, ROOT_LOCK, ["@scope+b@2_546ddd"])).toEqual([]);
+  });
+
+  it("signale un dossier de store illisible qu'aucune entrée de lock.yaml ne couvre", () => {
+    const deployed = lock(["a@1.0.0", "integrity: sha512-AAA"]);
+
+    expect(lockDrift(deployed, ROOT_LOCK, ["evil-pkg@1.0.0+build_546ddd"])).toEqual([
+      "dossier du store sans entrée dans lock.yaml du deploy : evil-pkg@1.0.0+build_546ddd",
+    ]);
   });
 });
 
@@ -932,6 +948,10 @@ describe("scripts/release-artefacts-smoke.sh : littéraux", () => {
     expect(smoke()).toContain('if [ "${GITHUB_ACTIONS:-}" = "true" ]; then');
     expect(smoke()).toContain("::add-mask::");
     expect(smoke()).toContain("pg_isready -h 127.0.0.1");
+    // Disposition de docs/self-hosting.md : extraction en root, API lancée par un utilisateur sans privilège.
+    expect(smoke()).toContain("--no-same-owner");
+    expect(smoke()).toContain('docker exec -d -u "$RUN_USER"');
+    expect(smoke()).toContain('RUN_USER="node"');
   });
 });
 
