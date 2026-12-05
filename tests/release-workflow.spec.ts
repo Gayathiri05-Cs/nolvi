@@ -243,7 +243,29 @@ describe(".github/workflows/release.yml (D-04)", () => {
     expect(publish.if).toContain(GATE);
     expect(inner(dryRun.if)).toBe(`!(${inner(publish.if)})`);
     expect(dryRun.permissions).toEqual({ contents: "read" });
-    expect(publish.permissions).toEqual({ contents: "write", packages: "write" });
+    expect(publish.permissions).toEqual({
+      contents: "write",
+      packages: "write",
+      "id-token": "write",
+      attestations: "write",
+      "artifact-metadata": "write",
+    });
+  });
+
+  it("publish atteste les quatre images et les artefacts après le push, le dry-run n'atteste rien", () => {
+    const { "dry-run": dryRun, publish } = workflow.jobs;
+    const push = indexOf(publish, "scripts/release-push.sh");
+    const attestations = publish.steps
+      .map((step, index) => ({ step, index }))
+      .filter(({ step }) => (step.uses ?? "").startsWith("actions/attest@"));
+    const images = attestations.map(({ step }) => step.with?.["subject-name"]).filter(Boolean);
+    const checksums = attestations.map(({ step }) => step.with?.["subject-checksums"]).filter(Boolean);
+
+    expect(attestations.every(({ index }) => index > push)).toBe(true);
+    expect(images.sort()).toEqual(["api", "facturx", "portal", "web"].map((s) => `ghcr.io/nolvihq/nolvi-${s}`));
+    expect(attestations.filter(({ step }) => step.with?.["subject-name"]).every(({ step }) => step.with?.["push-to-registry"] === true)).toBe(true);
+    expect(checksums).toEqual(["${{ runner.temp }}/artefacts/SHA256SUMS"]);
+    expect(JSON.stringify(dryRun)).not.toMatch(/actions\/attest|id-token/);
   });
 
   it.each(["dry-run", "publish"])("le job %s appelle les mêmes scripts que le dry run local, dans l'ordre", (name) => {
