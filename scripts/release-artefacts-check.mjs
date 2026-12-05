@@ -212,6 +212,10 @@ function commonProblems(entry, top) {
   if (isAbsolutePath(path)) return [`chemin absolu : ${path}`];
   if (path.split("/").includes("..")) return [`segment ".." dans le chemin : ${path}`];
   if (path !== top && !path.startsWith(`${top}/`)) return [`entrée hors de ${top}/ : ${path}`];
+  // "top/./p" ou "top//p" s'extraient en "top/p" : sous cette forme, le contrôle des liens ne reconnaîtrait pas p.
+  if (path.split("/").some((segment) => segment === "." || segment === "")) {
+    return [`segment "." ou vide dans le chemin : ${path}`];
+  }
 
   if (entry.ambiguous) return [`nom contenant " -> " ou " link to " (listing ambigu) : ${path}`];
   if (entry.owner !== "0/0") problems.push(`propriétaire ${entry.owner} (attendu 0/0) : ${path}`);
@@ -251,18 +255,25 @@ function commonProblems(entry, top) {
 // Le contrôle des liens est lexical : il ne voit pas qu'un dossier du chemin est lui-même un lien. "top/p -> ." puis
 // "top/p/q -> .." semblent rester dans top/ mais q pointe au-dessus du dossier d'extraction. On refuse donc toute
 // entrée, et toute cible de lien, qui passe par un lien symbolique de l'archive avant son dernier segment.
+// Comparaison sans casse : extraite sous macOS ou Windows, "top/A" et "top/a" sont le même chemin.
+// Un lien dur vers un lien symbolique crée un second lien symbolique (tar ne déréférence pas) : refusé.
 function linkTraversalProblems(entries) {
-  const symlinks = new Set(entries.filter((entry) => entry.type === "symlink").map((entry) => entry.path));
+  const key = (path) => path.toLowerCase();
+  const symlinks = new Set(entries.filter((entry) => entry.type === "symlink").map((entry) => key(entry.path)));
   if (symlinks.size === 0) return [];
   const throughSymlink = (segments) => {
     for (let i = 1; i < segments.length; i += 1) {
-      if (symlinks.has(segments.slice(0, i).join("/"))) return true;
+      if (symlinks.has(key(segments.slice(0, i).join("/")))) return true;
     }
     return false;
   };
   const problems = [];
   for (const entry of entries) {
     if (entry.ambiguous) continue;
+    if (entry.type === "hardlink" && symlinks.has(key(posix.normalize(entry.target ?? "")))) {
+      problems.push(`lien dur vers un lien symbolique de l'archive : ${entry.path} -> ${entry.target}`);
+      continue;
+    }
     if (throughSymlink(entry.path.split("/"))) {
       problems.push(`chemin passant par un lien symbolique de l'archive : ${entry.path}`);
       continue;
@@ -275,7 +286,7 @@ function linkTraversalProblems(entries) {
       if (segment === "..") walked.pop();
       else walked.push(segment);
       const isLast = index === segments.length - 1;
-      if (!isLast && symlinks.has(walked.join("/"))) {
+      if (!isLast && symlinks.has(key(walked.join("/")))) {
         problems.push(`cible de lien passant par un lien symbolique de l'archive : ${entry.path} -> ${entry.target}`);
         break;
       }

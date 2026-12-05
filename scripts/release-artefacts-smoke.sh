@@ -39,7 +39,7 @@ INSTALL_ROOT="/opt/nolvi"
 # Variables de l'environnement généré dont la valeur est masquée dans le log de la CI (secrets et URL avec mot de
 # passe) ; les autres (URL publiques, chemins, modes) restent lisibles. MINIO_ACCESS_KEY est un nom d'utilisateur
 # (« nolvi ») : le masquer remplacerait chaque « nolvi » du log, noms d'images compris.
-SECRET_KEY_PATTERN='(PASSWORD|SECRET|PASSPHRASE|SECRET_KEY|ENCRYPTION_KEY|_KEYS|DATABASE_URL)$'
+SECRET_KEY_PATTERN='(PASSWORD|SECRET|PASSPHRASE|SECRET_KEY|ENCRYPTION_KEY|PRIVATE_KEY|API_KEY|TOKEN|_KEYS|DATABASE_URL)$'
 ALL_COMPONENTS=(api web portal facturx)
 
 version="${1:-}"
@@ -126,7 +126,10 @@ if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
     set +a
     for key in $(grep -oE '^[A-Z_][A-Z0-9_]*=' "$env_file" | tr -d '=' | grep -E "$SECRET_KEY_PATTERN" || true); do
       value="${!key:-}"
-      if [ -n "$value" ]; then printf '::add-mask::%s\n' "$value"; fi
+      # ::add-mask:: ne masque que la première ligne : une valeur sur plusieurs lignes est masquée ligne par ligne.
+      while IFS= read -r line; do
+        if [ -n "$line" ]; then printf '::add-mask::%s\n' "$line"; fi
+      done <<<"$value"
     done
   )
 fi

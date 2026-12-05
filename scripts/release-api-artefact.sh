@@ -82,7 +82,7 @@ find "$stage/node_modules" -type d -name .bin -prune -exec rm -rf {} +
 
 # Le hoist caché de pnpm garde un lien vers le paquet déployé lui-même (apps/api de l'espace de travail, chemin
 # absolu hors de l'arbre) : refusé par le contrôle de l'archive et sans cible chez l'opérateur. Rien ne l'importe.
-rm -f "$stage/node_modules/.pnpm/node_modules/api"
+rm -rf "$stage/node_modules/.pnpm/node_modules/api"
 
 mkdir -p "$stage/dist"
 for name in main.js migrate.js cli.js; do

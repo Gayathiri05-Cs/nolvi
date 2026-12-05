@@ -328,6 +328,20 @@ describe("checkEntries, règles communes", () => {
     expect(throughTarget.some((p) => p.includes("passant par un lien symbolique"))).toBe(true);
   });
 
+  it('refuse un segment "." ou vide, qui cacherait un lien au contrôle', () => {
+    expect(withExtra(link(`${API_TOP}/./p`, ".")).some((p) => p.includes('segment "."'))).toBe(true);
+    expect(withExtra(file(`${API_TOP}//dist/x.js`)).some((p) => p.includes('segment "."'))).toBe(true);
+  });
+
+  it("refuse un lien dur vers un lien symbolique et un passage par un lien qui ne diffère que par la casse", () => {
+    const viaHardlink: Entry = { ...link(`${API_TOP}/h`, `${API_TOP}/s`), type: "hardlink", mode: "hrwxrwxrwx" };
+    const hardlinked = withExtra(link(`${API_TOP}/s`, "."), viaHardlink, link(`${API_TOP}/h/q`, ".."));
+    const byCase = withExtra(link(`${API_TOP}/A`, "."), link(`${API_TOP}/a/q`, ".."));
+
+    expect(hardlinked.some((p) => p.includes("lien dur vers un lien symbolique"))).toBe(true);
+    expect(byCase.some((p) => p.includes("passant par un lien symbolique"))).toBe(true);
+  });
+
   it("refuse une entrée ambiguë du listing", () => {
     const ambiguous: Entry = { ...link(`${API_TOP}/a`, "b -> ../../x"), ambiguous: true };
 
@@ -748,7 +762,7 @@ describe("scripts/release-api-artefact.sh : deploy de production", () => {
     expect(script()).toMatch(/pnpm --filter api deploy --legacy --prod --prefer-offline/);
     expect(script()).toMatch(/^DEPLOY_ATTEMPTS=\d+$/m);
     expect(script()).toContain("-name .bin -prune -exec rm -rf");
-    expect(script()).toContain('rm -f "$stage/node_modules/.pnpm/node_modules/api"');
+    expect(script()).toContain('rm -rf "$stage/node_modules/.pnpm/node_modules/api"');
   });
 });
 
