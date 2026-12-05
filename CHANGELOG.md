@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Build provenance attestations for the release images and artefacts, checked with `gh attestation verify` (see
+  [docs/self-hosting.md](docs/self-hosting.md)).
+
 ## [1.4.0] - 2026-12-05
 
 Nolvi can now run without Docker and without S3.
