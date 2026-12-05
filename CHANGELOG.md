@@ -7,12 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-05
+
+Nolvi can now run without Docker and without S3.
+
 ### Added
-- Release artefacts for installs without Docker: the API for Debian 12 and Node.js 24, the dashboard, the portal and
-  the Factur-X service as tarballs, with a `SHA256SUMS` file, attached to every release. See
+- Local disk storage. With `STORAGE_DRIVER=local` and `STORAGE_LOCAL_DIR`, the API keeps signed proposals, invoices,
+  e-invoicing copies, exports and portal files on its own disk, so MinIO is no longer needed. The default is still
+  `s3`: a compose instance needs no change. See "File storage" in [docs/self-hosting.md](docs/self-hosting.md).
+- Prebuilt release artefacts for installs without Docker: the API (Debian 12, Node.js 24), the dashboard, the portal
+  and the Factur-X service, as tarballs with a `SHA256SUMS` file. Every release carries them. See
   [docs/self-hosting.md](docs/self-hosting.md).
 
+### Changed
+- Outside tests, the client portal only accepts its session cookie, and its token algorithm is pinned to HS256.
+- The MinIO image in the compose files moves to a newer digest.
+
+### Fixed
+- Screen readers now announce the loading states of the dashboard (#109, by kr-subh).
+
 ### Security
+- `node-forge` 1.4.4 (GHSA-w73w-hhm4-q25p).
+- Transitive dependencies with known advisories updated.
 - `react-router` 7.18.7 in the dashboard and the portal (GHSA-mjj8-rxh9-q8f5, GHSA-8wpx-2pj4-ggvx). `axios` 1.21.1
   through a pnpm override, development tooling only: `nx` pins a vulnerable version (GHSA-r4gj-5m52-g5wh).
 
@@ -260,7 +276,8 @@ and tested.
 - Multi-tenant foundation (Better Auth organizations, row-level `orgId` scoping at
   the ORM, RBAC, cross-org negative tests).
 
-[Unreleased]: https://github.com/nolvihq/nolvi/compare/v1.3.4...HEAD
+[Unreleased]: https://github.com/nolvihq/nolvi/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/nolvihq/nolvi/compare/v1.3.4...v1.4.0
 [1.3.4]: https://github.com/nolvihq/nolvi/compare/v1.3.3...v1.3.4
 [1.3.3]: https://github.com/nolvihq/nolvi/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/nolvihq/nolvi/compare/v1.3.1...v1.3.2
