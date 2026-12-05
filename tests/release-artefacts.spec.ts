@@ -744,10 +744,11 @@ describe("scripts/release-dry-run.sh : artefacts", () => {
 describe("scripts/release-api-artefact.sh : deploy de production", () => {
   const script = (): string => codeLines("scripts/release-api-artefact.sh").join("\n");
 
-  it("déploie avec le lockfile figé, réessaie, et retire les scripts .bin qui figent le chemin de préparation", () => {
-    expect(script()).toMatch(/pnpm --filter api deploy --legacy --prod --frozen-lockfile/);
+  it("réessaie le deploy et retire les scripts .bin et le lien vers apps/api, qui figent des chemins de préparation", () => {
+    expect(script()).toMatch(/pnpm --filter api deploy --legacy --prod --prefer-offline/);
     expect(script()).toMatch(/^DEPLOY_ATTEMPTS=\d+$/m);
     expect(script()).toContain("-name .bin -prune -exec rm -rf");
+    expect(script()).toContain('rm -f "$stage/node_modules/.pnpm/node_modules/api"');
   });
 });
 

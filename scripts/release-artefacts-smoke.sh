@@ -37,8 +37,9 @@ PROBE_DELAY_S=2
 API_PORT=3000
 INSTALL_ROOT="/opt/nolvi"
 # Variables de l'environnement généré dont la valeur est masquée dans le log de la CI (secrets et URL avec mot de
-# passe) ; les autres (URL publiques, chemins, modes) restent lisibles.
-SECRET_KEY_PATTERN='(PASSWORD|SECRET|PASSPHRASE|_KEY|_KEYS|DATABASE_URL)$'
+# passe) ; les autres (URL publiques, chemins, modes) restent lisibles. MINIO_ACCESS_KEY est un nom d'utilisateur
+# (« nolvi ») : le masquer remplacerait chaque « nolvi » du log, noms d'images compris.
+SECRET_KEY_PATTERN='(PASSWORD|SECRET|PASSPHRASE|SECRET_KEY|ENCRYPTION_KEY|_KEYS|DATABASE_URL)$'
 ALL_COMPONENTS=(api web portal facturx)
 
 version="${1:-}"

@@ -53,10 +53,13 @@ mkdir -p "$stage_arg"
 stage="$(host_path "$(cd "$stage_arg" && pwd)")"
 rmdir "$stage"
 
-# --frozen-lockfile : versions et intégrités de pnpm-lock.yaml seulement, jamais une nouvelle résolution.
+# Pas de --frozen-lockfile : le deploy hérité l'accepte mais l'ignore (une dépendance absente du lockfile s'installe
+# quand même). Les versions déployées sont celles de pnpm-lock.yaml parce que l'image a fait
+# `pnpm install --frozen-lockfile` au même commit (package.json et lockfile cohérents) ; vérifié le 05/12/2026 sur
+# une préparation locale : toutes les versions lisibles du store .pnpm sont des entrées du lockfile.
 for attempt in $(seq 1 "$DEPLOY_ATTEMPTS"); do
   log "pnpm deploy --legacy --prod vers ${stage} (tentative ${attempt}/${DEPLOY_ATTEMPTS})"
-  if pnpm --filter api deploy --legacy --prod --frozen-lockfile --prefer-offline "$stage"; then
+  if pnpm --filter api deploy --legacy --prod --prefer-offline "$stage"; then
     break
   fi
   rm -rf "$stage"
@@ -76,6 +79,10 @@ rm -rf "$stage"/node_modules/.pnpm/vitest@* "$stage"/node_modules/.pnpm/@vitest+
 # Les scripts .bin de pnpm figent le chemin absolu de préparation (/tmp/stage/...) : faux une fois extraits, et rien
 # ne les utilise (start.sh appelle node directement, migrate.js résout la CLI prisma par createRequire).
 find "$stage/node_modules" -type d -name .bin -prune -exec rm -rf {} +
+
+# Le hoist caché de pnpm garde un lien vers le paquet déployé lui-même (apps/api de l'espace de travail, chemin
+# absolu hors de l'arbre) : refusé par le contrôle de l'archive et sans cible chez l'opérateur. Rien ne l'importe.
+rm -f "$stage/node_modules/.pnpm/node_modules/api"
 
 mkdir -p "$stage/dist"
 for name in main.js migrate.js cli.js; do
