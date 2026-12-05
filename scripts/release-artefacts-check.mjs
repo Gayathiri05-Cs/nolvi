@@ -163,7 +163,8 @@ const RULES = {
       { pattern: "assets/*.js", type: "file" },
     ],
     requiredPrefixes: [],
-    allowedTop: null,
+    // Sortie de Vite sans dossier public/ : un nouveau fichier de premier niveau doit être ajouté ici sciemment.
+    allowedTop: ["index.html", "assets"],
     forbidden: [{ pattern: "50x.html", why: "page nginx par défaut livrée" }],
   },
   portal: {
@@ -172,7 +173,8 @@ const RULES = {
       { pattern: "assets/*.js", type: "file" },
     ],
     requiredPrefixes: [],
-    allowedTop: null,
+    // Sortie de Vite sans dossier public/ : un nouveau fichier de premier niveau doit être ajouté ici sciemment.
+    allowedTop: ["index.html", "assets"],
     forbidden: [{ pattern: "50x.html", why: "page nginx par défaut livrée" }],
   },
   // Source du service Factur-X de HEAD sans tests ni environnement local : les données (schematron, XSD) viennent de
@@ -475,9 +477,17 @@ export function lockDrift(deployLock, rootLock, storeDirs) {
     else if (root.get(key) !== resolution) problems.push(`intégrité différente de pnpm-lock.yaml : ${key}`);
   }
   const rootNames = new Set([...root.keys()].map((key) => key.replace(/\(.*$/, "")));
+  // Forme « dossier du store » des clés de lock.yaml (vérifié ci-dessus) : un nom tronqué ou illisible doit en être
+  // le début, sinon le dossier n'est couvert par aucune entrée.
+  const deployedDirNames = [...deployed.keys()].map((key) => key.replace(/[/:]/g, "+"));
   for (const dir of storeDirs) {
     const pkg = storeDirPackage(dir);
-    if (pkg && !pkg.startsWith("@nolvi/") && !rootNames.has(pkg)) {
+    if (pkg === null) {
+      const prefix = dir.split("_")[0];
+      if (!deployedDirNames.some((name) => name.startsWith(prefix))) {
+        problems.push(`dossier du store sans entrée dans lock.yaml du deploy : ${dir}`);
+      }
+    } else if (!pkg.startsWith("@nolvi/") && !rootNames.has(pkg)) {
       problems.push(`dossier du store absent de pnpm-lock.yaml : ${dir}`);
     }
   }
