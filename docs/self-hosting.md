@@ -326,9 +326,9 @@ For a source install, use `-f docker-compose.yml` in both commands. Then remove 
 
 ## Installing without Docker: release artefacts
 
-Every release also carries prebuilt files for a native install, for example a YunoHost package, so that nothing is compiled on the server (a source build needs about 3 GB of RAM). They come from the same images the release smoke tested. Docker is not needed to run them, but you still provide PostgreSQL, S3-compatible storage and a reverse proxy yourself.
+Every release also carries prebuilt files for a native install, for example a YunoHost package, so that nothing is compiled on the server (a source build needs about 3 GB of RAM). The API, dashboard and portal files come from the same images the release smoke tested; the Factur-X files are the service source of the release commit. Docker is not needed to run them, but you still provide PostgreSQL, S3-compatible storage and a reverse proxy yourself.
 
-The file names use `X.Y.Z` while the download path uses the tag: tag `v1.4` gives version `1.4.0`. Download and verify them:
+The file names use `X.Y.Z` while the download path uses the exact tag name: tag `v1.4` gives version `1.4.0`, so set `NOLVI_TAG=v1.4` and `NOLVI_VERSION=1.4.0`. Download and verify them:
 
 ```bash
 NOLVI_TAG=v1.4.0
@@ -342,6 +342,8 @@ sha256sum -c --ignore-missing SHA256SUMS
 ```
 
 `SHA256SUMS` is published next to the files and shares their trust: it detects a damaged download, it is not a signature. Each tarball holds a single directory named like the file without its extension. No secret ships in any of them.
+
+Extract as root with `tar -xzf <file> --no-same-owner` into a directory such as `/opt/nolvi`, keep the files owned by root, and run each service as a dedicated unprivileged user (for example a systemd unit with `User=nolvi`). The services never need to write to their own directory.
 
 **API.** Debian 12 on `amd64` and Node.js 24 (the major of the image). Install `chromium`, `fonts-liberation` and `ca-certificates` with apt: the API starts Chromium at boot to render PDFs. You also need PostgreSQL 16 and S3-compatible storage (the `MINIO_*` variables). The API starts without the storage but needs it for signed PDFs and portal files. The environment is the `api` block of `docker-compose.release.yml` (see [Required variables](#required-variables)) with host values instead of the compose service names: the host in `DATABASE_URL`, `MINIO_ENDPOINT`, `MINIO_PORT`, `MINIO_USE_SSL` and `FACTURX_URL` (for example `http://127.0.0.1:8000`). Add `PORT=3000` and `PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium`; `NODE_ENV` defaults to `production`. Export the variables (or let systemd do it), extract the tarball and run `./start.sh` from its directory. It applies the migrations, retried up to 8 passes, then starts the API. Exit code 2 means a divergent schema and exit code 3 an invalid configuration: neither is retried (see [UPGRADE.md](../UPGRADE.md)). The code for the first account is printed on a line containing `Code d'installation`. The operator command to reset a password is `node dist/cli.js reset-password <email>`.
 

@@ -43,6 +43,7 @@ type Entry = {
   size: number;
   path: string;
   target?: string;
+  ambiguous?: boolean;
 };
 
 const file = (path: string, mode = "-rw-r--r--", owner = "0/0"): Entry => ({ type: "file", mode, owner, size: 10, path });
@@ -176,6 +177,18 @@ describe("parseTarListing", () => {
     expect(entries[1]).toMatchObject({ type: "hardlink", path: "nolvi-web-9.9.9/c", target: "nolvi-web-9.9.9/a b.txt" });
   });
 
+  it("marque ambigu un lien dont le nom ou la cible contient un séparateur de plus", () => {
+    const entries = parseTarListing(
+      [
+        "lrwxrwxrwx 0/0               0 2026-12-04 10:00 nolvi-api-9.9.9/a -> b -> ../../x",
+        "-rw-r--r-- 0/0              10 2026-12-04 10:00 nolvi-api-9.9.9/c -> d",
+        "lrwxrwxrwx 0/0               0 2026-12-04 10:00 nolvi-api-9.9.9/e -> f",
+      ].join("\n"),
+    );
+
+    expect(entries.map((entry) => Boolean(entry.ambiguous))).toEqual([true, true, false]);
+  });
+
   it("échoue sur une ligne qu'il ne comprend pas plutôt que de l'ignorer", () => {
     expect(() => parseTarListing("n'importe quoi")).toThrow(/illisible/);
   });
@@ -220,8 +233,16 @@ describe("checkEntries api", () => {
     expect(problems.some((p) => p.includes(name.replace(/\/$/, "")))).toBe(true);
   });
 
-  it.each(["nx@22.0.0_abc", "vitest@4.0.0_def"])("refuse l'arbre de développement : %s", (pkg) => {
-    const entries = [...apiFixture(), file(`${API_TOP}/node_modules/.pnpm/${pkg}/node_modules/${pkg.split("@")[0]}/index.js`)];
+  it.each([
+    "nx@22.0.0_abc",
+    "vitest@4.0.0_def",
+    "@vitest+coverage-v8@4.0.0",
+    "eslint@9.0.0",
+    "@playwright+test@1.50.0",
+    "prettier@3.0.0",
+    "testcontainers@11.0.0",
+  ])("refuse l'arbre de développement : %s", (pkg) => {
+    const entries = [...apiFixture(), file(`${API_TOP}/node_modules/.pnpm/${pkg}/node_modules/x/index.js`)];
 
     const problems = checkEntries("api", VERSION, entries);
 
@@ -276,6 +297,42 @@ describe("checkEntries, règles communes", () => {
       expect(withExtra(file(`${API_TOP}/dist/${segment}/x.txt`)).some((p) => p.includes("dossier privé"))).toBe(true);
     },
   );
+
+  it("refuse une clé ou un dossier privé dans la copie d'un paquet du dépôt (@nolvi/*) sous node_modules", () => {
+    const db = `${API_TOP}/node_modules/.pnpm/@nolvi+db@file+packages+shared+db/node_modules/@nolvi/db`;
+
+    expect(withExtra(file(`${db}/certs/signing.p12`)).some((p) => p.includes("clé ou certificat"))).toBe(true);
+    expect(withExtra(file(`${db}/private/notes.md`)).some((p) => p.includes("dossier privé"))).toBe(true);
+  });
+
+  it.each([
+    ["setuid", "-rwsr-xr-x"],
+    ["setgid", "-rwxr-sr-x"],
+    ["sticky", "drwxrwxrwt"],
+  ])("refuse le bit %s", (_bit, mode) => {
+    expect(withExtra(file(`${API_TOP}/dist/x`, mode)).some((p) => p.includes("setuid, setgid ou sticky"))).toBe(true);
+  });
+
+  it("refuse un fichier en écriture pour tous, pas un lien symbolique", () => {
+    expect(withExtra(file(`${API_TOP}/dist/x`, "-rw-rw-rw-")).some((p) => p.includes("écriture pour tous"))).toBe(true);
+    expect(withExtra(link(`${API_TOP}/node_modules/c`, "../dist/main.js"))).toEqual([]);
+  });
+
+  it("refuse un lien qui passe par un autre lien pour sortir du dossier racine", () => {
+    // p -> . puis p/q -> .. : lexicalement dans le dossier racine, en réalité au-dessus du dossier d'extraction.
+    const chained = withExtra(link(`${API_TOP}/p`, "."), link(`${API_TOP}/p/q`, ".."));
+    // r -> dist puis s -> r/../.. : la cible traverse le lien r.
+    const throughTarget = withExtra(link(`${API_TOP}/r`, "dist"), link(`${API_TOP}/s`, "r/../.."));
+
+    expect(chained.some((p) => p.includes("passant par un lien symbolique"))).toBe(true);
+    expect(throughTarget.some((p) => p.includes("passant par un lien symbolique"))).toBe(true);
+  });
+
+  it("refuse une entrée ambiguë du listing", () => {
+    const ambiguous: Entry = { ...link(`${API_TOP}/a`, "b -> ../../x"), ambiguous: true };
+
+    expect(withExtra(ambiguous).some((p) => p.includes("ambigu"))).toBe(true);
+  });
 
   it("refuse un fichier spécial (périphérique, fifo)", () => {
     const special: Entry = { type: "special", mode: "crw-rw-rw-", owner: "0/0", size: 0, path: `${API_TOP}/dist/null` };
@@ -666,6 +723,32 @@ describe("scripts/release-dry-run.sh : artefacts", () => {
 
     expect(bare).toEqual([]);
   });
+
+  it("refuse --artefacts-dir dans le dépôt avant de construire quoi que ce soit (sortie 2)", () => {
+    // Arrange
+    const inside = join(ROOT, "tmp", `refus-dry-run-${process.pid}`, "out").replace(/\\/g, "/");
+
+    // Act
+    const result = spawnSync("bash", ["scripts/release-dry-run.sh", "--tag", "v9.9.9", "--artefacts-dir", inside], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
+
+    // Assert
+    expect(result.status).toBe(2);
+    expect(result.stderr).toMatch(/^\[release-dry-run\] --artefacts-dir dans le dépôt/m);
+    expect(existsSync(dirname(inside))).toBe(false);
+  });
+});
+
+describe("scripts/release-api-artefact.sh : deploy de production", () => {
+  const script = (): string => codeLines("scripts/release-api-artefact.sh").join("\n");
+
+  it("déploie avec le lockfile figé, réessaie, et retire les scripts .bin qui figent le chemin de préparation", () => {
+    expect(script()).toMatch(/pnpm --filter api deploy --legacy --prod --frozen-lockfile/);
+    expect(script()).toMatch(/^DEPLOY_ATTEMPTS=\d+$/m);
+    expect(script()).toContain("-name .bin -prune -exec rm -rf");
+  });
 });
 
 describe("scripts/release-artefacts-smoke.sh : littéraux", () => {
@@ -706,6 +789,12 @@ describe("scripts/release-artefacts-smoke.sh : littéraux", () => {
       expect(dockerfile, pkg).toContain(pkg);
       expect(smoke(), pkg).toContain(pkg);
     }
+  });
+
+  it("masque les secrets générés dans le log de GitHub Actions et attend le serveur TCP de PostgreSQL", () => {
+    expect(smoke()).toContain('if [ "${GITHUB_ACTIONS:-}" = "true" ]; then');
+    expect(smoke()).toContain("::add-mask::");
+    expect(smoke()).toContain("pg_isready -h 127.0.0.1");
   });
 });
 

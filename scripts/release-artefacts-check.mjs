@@ -30,6 +30,8 @@ const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 // Un fichier de clé ou de certificat n'a rien à faire hors de node_modules (les paquets en embarquent de test).
 const KEY_EXTENSIONS = [".pem", ".key", ".p12", ".pfx", ".crt", ".jks"];
 const PRIVATE_SEGMENTS = ["private", ".planning", "_nlnet-grant", "_funding-ecosystem", ".claude", "graphify-out"];
+// Séparateurs que GNU tar écrit entre un lien et sa cible : un nom qui les contient rend le listing ambigu.
+const LINK_SEPARATORS = [" -> ", " link to "];
 const HASH_CHUNK_BYTES = 1024 * 1024;
 const LISTING_MAX_BYTES = 512 * MIB;
 
@@ -79,15 +81,14 @@ export function parseTarListing(text) {
       size: Number(size.split(",")[0]),
       path: rest,
     };
-    if (kind === "l" && rest.includes(" -> ")) {
-      const cut = rest.indexOf(" -> ");
+    const separator = kind === "l" ? " -> " : kind === "h" ? " link to " : null;
+    if (separator && rest.includes(separator)) {
+      const cut = rest.indexOf(separator);
       entry.path = rest.slice(0, cut);
-      entry.target = rest.slice(cut + 4);
-    } else if (kind === "h" && rest.includes(" link to ")) {
-      const cut = rest.indexOf(" link to ");
-      entry.path = rest.slice(0, cut);
-      entry.target = rest.slice(cut + 9);
+      entry.target = rest.slice(cut + separator.length);
     }
+    // Un séparateur en trop (dans le nom ou la cible) empêche de savoir où finit le chemin : refusé, jamais deviné.
+    if (LINK_SEPARATORS.some((sep) => rest.split(sep).length > (sep === separator ? 2 : 1))) entry.ambiguous = true;
     if (entry.type === "dir") entry.path = entry.path.replace(/\/+$/, "");
     entries.push(entry);
   }
@@ -132,10 +133,24 @@ const RULES = {
     // Dossiers dont au moins une entrée est requise (catalogues i18n lus à côté du bundle).
     requiredPrefixes: ["dist/fr/", "dist/en/"],
     allowedTop: ["start.sh", "package.json", "dist", "node_modules"],
+    // Outils de développement seulement. typescript, vite, esbuild, react et @tiptap entrent par les dépendances de
+    // production de la racine et les peers : ils ne sont pas dans cette liste.
     forbidden: [
-      { pattern: "node_modules/.pnpm/nx@*", why: "arbre de développement (nx) livré" },
-      { pattern: "node_modules/.pnpm/vitest@*", why: "arbre de développement (vitest) livré" },
-    ],
+      "nx",
+      "@nx+*",
+      "vitest",
+      "@vitest+*",
+      "eslint",
+      "@eslint+*",
+      "playwright",
+      "@playwright+*",
+      "prettier",
+      "testcontainers",
+      "@testcontainers+*",
+    ].map((name) => ({
+      pattern: `node_modules/.pnpm/${name}@*`,
+      why: `arbre de développement (${name.replace("+*", "/*").replace("+", "/")}) livré`,
+    })),
   },
   // Racine statique de l'image nginx (build Vite) : le 50x.html de la page nginx par défaut n'en fait pas partie.
   web: {
@@ -178,6 +193,18 @@ const RULES = {
 
 const isAbsolutePath = (p) => p.startsWith("/") || /^[A-Za-z]:/.test(p);
 
+// Position des bits spéciaux dans la chaîne de droits ("-rwsr-xr-x") : setuid, setgid, sticky, écriture pour tous.
+const MODE_SETUID = 3;
+const MODE_SETGID = 6;
+const MODE_OTHER_WRITE = 8;
+const MODE_STICKY = 9;
+
+// Les règles de clés et de dossiers privés valent aussi dans node_modules pour les paquets du dépôt (@nolvi/*,
+// copiés par pnpm deploy) : seuls les paquets tiers, qui embarquent des certificats de test, en sont exemptés.
+function isThirdPartyPath(segments) {
+  return segments.includes("node_modules") && !segments.some((segment) => segment.startsWith("@nolvi+") || segment === "@nolvi");
+}
+
 // Règles communes à toutes les entrées d'un tarball : retourne les problèmes d'UNE entrée.
 function commonProblems(entry, top) {
   const problems = [];
@@ -186,8 +213,15 @@ function commonProblems(entry, top) {
   if (path.split("/").includes("..")) return [`segment ".." dans le chemin : ${path}`];
   if (path !== top && !path.startsWith(`${top}/`)) return [`entrée hors de ${top}/ : ${path}`];
 
+  if (entry.ambiguous) return [`nom contenant " -> " ou " link to " (listing ambigu) : ${path}`];
   if (entry.owner !== "0/0") problems.push(`propriétaire ${entry.owner} (attendu 0/0) : ${path}`);
   if (entry.type === "special") problems.push(`type d'entrée refusé (périphérique, fifo) : ${path}`);
+  const mode = entry.mode ?? "";
+  if (/[sS]/.test(mode[MODE_SETUID] ?? "") || /[sS]/.test(mode[MODE_SETGID] ?? "") || /[tT]/.test(mode[MODE_STICKY] ?? "")) {
+    problems.push(`bit setuid, setgid ou sticky : ${path}`);
+  }
+  // Un lien symbolique affiche toujours lrwxrwxrwx : ses droits ne comptent pas.
+  if (entry.type !== "symlink" && mode[MODE_OTHER_WRITE] === "w") problems.push(`écriture pour tous : ${path}`);
   if (entry.type === "symlink" || entry.type === "hardlink") {
     const target = entry.target ?? "";
     // Un lien dur désigne un chemin de l'archive ; un lien symbolique, un chemin relatif à son dossier.
@@ -204,13 +238,48 @@ function commonProblems(entry, top) {
   if (segments.includes(".git")) problems.push(`segment .git : ${path}`);
   if (base.startsWith(".env") && !base.endsWith(".example")) problems.push(`fichier .env* refusé : ${path}`);
 
-  const underNodeModules = segments.includes("node_modules");
-  if (!underNodeModules) {
+  if (!isThirdPartyPath(segments)) {
     if (entry.type !== "dir" && KEY_EXTENSIONS.some((ext) => base.toLowerCase().endsWith(ext))) {
-      problems.push(`fichier de clé ou certificat hors de node_modules : ${path}`);
+      problems.push(`fichier de clé ou certificat hors d'un paquet tiers : ${path}`);
     }
     const privateSegment = segments.find((segment) => PRIVATE_SEGMENTS.includes(segment));
     if (privateSegment) problems.push(`dossier privé ${privateSegment} : ${path}`);
+  }
+  return problems;
+}
+
+// Le contrôle des liens est lexical : il ne voit pas qu'un dossier du chemin est lui-même un lien. "top/p -> ." puis
+// "top/p/q -> .." semblent rester dans top/ mais q pointe au-dessus du dossier d'extraction. On refuse donc toute
+// entrée, et toute cible de lien, qui passe par un lien symbolique de l'archive avant son dernier segment.
+function linkTraversalProblems(entries) {
+  const symlinks = new Set(entries.filter((entry) => entry.type === "symlink").map((entry) => entry.path));
+  if (symlinks.size === 0) return [];
+  const throughSymlink = (segments) => {
+    for (let i = 1; i < segments.length; i += 1) {
+      if (symlinks.has(segments.slice(0, i).join("/"))) return true;
+    }
+    return false;
+  };
+  const problems = [];
+  for (const entry of entries) {
+    if (entry.ambiguous) continue;
+    if (throughSymlink(entry.path.split("/"))) {
+      problems.push(`chemin passant par un lien symbolique de l'archive : ${entry.path}`);
+      continue;
+    }
+    if (entry.type !== "symlink" && entry.type !== "hardlink") continue;
+    // Parcours de la cible segment par segment depuis le dossier du lien (lien dur : depuis la racine de l'archive).
+    const walked = entry.type === "symlink" ? posix.dirname(entry.path).split("/") : [];
+    const segments = (entry.target ?? "").split("/").filter((segment) => segment !== "" && segment !== ".");
+    for (const [index, segment] of segments.entries()) {
+      if (segment === "..") walked.pop();
+      else walked.push(segment);
+      const isLast = index === segments.length - 1;
+      if (!isLast && symlinks.has(walked.join("/"))) {
+        problems.push(`cible de lien passant par un lien symbolique de l'archive : ${entry.path} -> ${entry.target}`);
+        break;
+      }
+    }
   }
   return problems;
 }
@@ -222,6 +291,7 @@ export function checkEntries(component, version, entries) {
   const problems = [];
   const relatives = [];
 
+  problems.push(...linkTraversalProblems(entries));
   for (const entry of entries) {
     problems.push(...commonProblems(entry, top));
     if (entry.path.startsWith(`${top}/`) && !isAbsolutePath(entry.path) && !entry.path.split("/").includes("..")) {

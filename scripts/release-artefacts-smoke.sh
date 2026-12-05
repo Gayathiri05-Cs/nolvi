@@ -36,6 +36,9 @@ PROBE_TRIES=90
 PROBE_DELAY_S=2
 API_PORT=3000
 INSTALL_ROOT="/opt/nolvi"
+# Variables de l'environnement généré dont la valeur est masquée dans le log de la CI (secrets et URL avec mot de
+# passe) ; les autres (URL publiques, chemins, modes) restent lisibles.
+SECRET_KEY_PATTERN='(PASSWORD|SECRET|PASSPHRASE|_KEY|_KEYS|DATABASE_URL)$'
 ALL_COMPONENTS=(api web portal facturx)
 
 version="${1:-}"
@@ -113,6 +116,20 @@ node scripts/init-env.mjs --out "$env_file" \
   --set "SIGNUP_MODE=closed" \
   --set "STRIPE_SECRET_KEY=sk_test_not_for_prod" >/dev/null
 
+# Sous GitHub Actions, les secrets générés sont masqués avant toute sortie : en cas d'échec, les dernières lignes du
+# journal de l'API passent dans le log public de la CI.
+if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+  (
+    set -a
+    . "$env_file"
+    set +a
+    for key in $(grep -oE '^[A-Z_][A-Z0-9_]*=' "$env_file" | tr -d '=' | grep -E "$SECRET_KEY_PATTERN" || true); do
+      value="${!key:-}"
+      if [ -n "$value" ]; then printf '::add-mask::%s\n' "$value"; fi
+    done
+  )
+fi
+
 docker network create "$network" >/dev/null
 
 # Les identifiants PostgreSQL passent par leur nom depuis un sous-shell qui source l'environnement : aucune valeur
@@ -128,7 +145,7 @@ log "démarrage de ${POSTGRES_IMAGE}"
 
 pg_ready=false
 for i in $(seq 1 "$PROBE_TRIES"); do
-  if docker exec "$pg_container" sh -c 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"' >/dev/null 2>&1; then
+  if docker exec "$pg_container" sh -c 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' >/dev/null 2>&1; then
     log "postgres prêt (${i}/${PROBE_TRIES})"
     pg_ready=true
     break

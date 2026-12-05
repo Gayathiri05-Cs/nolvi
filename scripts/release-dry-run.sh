@@ -44,6 +44,17 @@ if [ -z "$tag" ]; then
   tag="v${nolvi_version}"
 fi
 
+# release-artefacts.sh tourne dans le worktree et ne refuse que ce worktree : le checkout principal se contrôle ici,
+# avant la construction des images (même règle : racine git de l'ancêtre existant le plus proche).
+if [ "$run_artefacts" = "1" ] && [ -n "$artefacts_dir" ]; then
+  nearest="$artefacts_dir"
+  while [ ! -d "$nearest" ]; do nearest="$(dirname "$nearest")"; done
+  if out_top="$(git -C "$nearest" rev-parse --show-toplevel 2>/dev/null)" && [ "$out_top" = "$(git rev-parse --show-toplevel)" ]; then
+    echo "[release-dry-run] --artefacts-dir dans le dépôt (${out_top}) : choisir un dossier hors du dépôt" >&2
+    exit 2
+  fi
+fi
+
 sha="$(git rev-parse --verify "${ref}^{commit}")"
 
 tmp="$(mktemp -d)"

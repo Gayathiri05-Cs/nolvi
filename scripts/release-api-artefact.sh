@@ -31,6 +31,10 @@ host_path() {
 
 DUMMY_DATABASE_URL="postgresql://check:check@127.0.0.1:1/check"
 MAIN_TIMEOUT_S=60
+# Dans l'image, pnpm (corepack) et les paquets viennent du registre : une erreur réseau passagère ne doit pas faire
+# échouer la release après la construction des images.
+DEPLOY_ATTEMPTS=3
+DEPLOY_RETRY_DELAY_S=15
 
 version="${1:-}"
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -49,8 +53,16 @@ mkdir -p "$stage_arg"
 stage="$(host_path "$(cd "$stage_arg" && pwd)")"
 rmdir "$stage"
 
-log "pnpm deploy --legacy --prod vers ${stage}"
-pnpm --filter api deploy --legacy --prod --prefer-offline "$stage"
+# --frozen-lockfile : versions et intégrités de pnpm-lock.yaml seulement, jamais une nouvelle résolution.
+for attempt in $(seq 1 "$DEPLOY_ATTEMPTS"); do
+  log "pnpm deploy --legacy --prod vers ${stage} (tentative ${attempt}/${DEPLOY_ATTEMPTS})"
+  if pnpm --filter api deploy --legacy --prod --frozen-lockfile --prefer-offline "$stage"; then
+    break
+  fi
+  rm -rf "$stage"
+  [ "$attempt" -lt "$DEPLOY_ATTEMPTS" ] || die "pnpm deploy a échoué ${DEPLOY_ATTEMPTS} fois"
+  sleep "$DEPLOY_RETRY_DELAY_S"
+done
 
 # Liste blanche : le deploy copie aussi src/, coverage/, Dockerfile, .env.example, .swcrc... Seuls package.json
 # (type module, nécessaire aux bundles) et node_modules restent.
@@ -60,6 +72,10 @@ find "$stage" -mindepth 1 -maxdepth 1 ! -name package.json ! -name node_modules 
 # (outil de test, jamais chargé à l'exécution) entrent dans le store .pnpm de production. On les retire ; les liens
 # de peer optionnel qui y menaient restent sans cible, ce que Node ignore tant que rien ne les importe.
 rm -rf "$stage"/node_modules/.pnpm/vitest@* "$stage"/node_modules/.pnpm/@vitest+*
+
+# Les scripts .bin de pnpm figent le chemin absolu de préparation (/tmp/stage/...) : faux une fois extraits, et rien
+# ne les utilise (start.sh appelle node directement, migrate.js résout la CLI prisma par createRequire).
+find "$stage/node_modules" -type d -name .bin -prune -exec rm -rf {} +
 
 mkdir -p "$stage/dist"
 for name in main.js migrate.js cli.js; do
