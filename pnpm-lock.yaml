@@ -190,7 +190,7 @@ importers:
         version: 3.3.0(pdf-lib@1.17.1)
       '@signpdf/signer-p12':
         specifier: 3.3.0
-        version: 3.3.0(node-forge@1.4.3)
+        version: 3.3.0(node-forge@1.4.4)
       '@signpdf/signpdf':
         specifier: 3.3.0
         version: 3.3.0
@@ -316,8 +316,8 @@ importers:
         specifier: 8.20.0
         version: 8.20.0
       node-forge:
-        specifier: 1.4.3
-        version: 1.4.3
+        specifier: 1.4.4
+        version: 1.4.4
       unplugin-swc:
         specifier: 1.5.7
         version: 1.5.7(@swc/core@1.13.5)(rollup@4.61.1)
@@ -633,7 +633,7 @@ importers:
         version: 3.3.0(pdf-lib@1.17.1)
       '@signpdf/signer-p12':
         specifier: 3.3.0
-        version: 3.3.0(node-forge@1.4.3)
+        version: 3.3.0(node-forge@1.4.4)
       '@signpdf/signpdf':
         specifier: 3.3.0
         version: 3.3.0
@@ -656,8 +656,8 @@ importers:
         specifier: 8.0.7
         version: 8.0.7
       node-forge:
-        specifier: 1.4.3
-        version: 1.4.3
+        specifier: 1.4.4
+        version: 1.4.4
       pdf-lib:
         specifier: 1.17.1
         version: 1.17.1
@@ -6530,8 +6530,8 @@ packages:
       class-validator:
         optional: true
 
-  node-forge@1.4.3:
-    resolution: {integrity: sha512-P6wzfh6t70avmV8FrVEAd/36sOPJQ+hkaJVX1Laap9J/77m7M0eyozDvc8SwnDf4P7MP94gwbAAo0rg3YVXT+g==}
+  node-forge@1.4.4:
+    resolution: {integrity: sha512-T6VRRpF3+czIGcXW/LOeoD7Ej28d8CF1UMEAbJyJRUtYMvyXAgxUPW2kbUibumvV9LiUQAznJOFyeYclzSJMMg==}
     engines: {node: '>= 6.13.0'}
 
   node-int64@0.4.0:
@@ -11061,10 +11061,10 @@ snapshots:
       '@signpdf/utils': 3.3.0
       pdf-lib: 1.17.1
 
-  '@signpdf/signer-p12@3.3.0(node-forge@1.4.3)':
+  '@signpdf/signer-p12@3.3.0(node-forge@1.4.4)':
     dependencies:
       '@signpdf/utils': 3.3.0
-      node-forge: 1.4.3
+      node-forge: 1.4.4
 
   '@signpdf/signpdf@3.3.0':
     dependencies:
@@ -14556,7 +14556,7 @@ snapshots:
     optionalDependencies:
       class-validator: 0.15.1
 
-  node-forge@1.4.3: {}
+  node-forge@1.4.4: {}
 
   node-int64@0.4.0: {}
 
