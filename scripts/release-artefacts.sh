@@ -190,7 +190,7 @@ for component in "${requested[@]}"; do
   esac
 done
 
-node scripts/release-artefacts-check.mjs sums "$out_dir"
+node scripts/release-artefacts-check.mjs sums "$(host_path "$out_dir")"
 
 log "artefacts dans ${out_dir} :"
 (cd "$out_dir" && ls -l | tail -n +2 | awk '{ printf "  %s  %.1f Mo\n", $NF, $5 / 1048576 }')

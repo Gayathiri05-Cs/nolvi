@@ -68,7 +68,7 @@ done
 artefact_dir="$(cd "$dir_arg" && pwd)"
 
 log "contrôle de structure de ${artefact_dir}"
-node scripts/release-artefacts-check.mjs check "$version" "$artefact_dir" ${components[@]+"${components[@]}"}
+node scripts/release-artefacts-check.mjs check "$version" "$(host_path "$artefact_dir")" ${components[@]+"${components[@]}"}
 
 wants_api=false
 if [ "${#components[@]}" -eq 0 ]; then
