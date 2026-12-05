@@ -708,3 +708,80 @@ describe("scripts/release-artefacts-smoke.sh : littéraux", () => {
     }
   });
 });
+
+describe("docs/self-hosting.md : section des artefacts", () => {
+  const TITLE = "## Installing without Docker: release artefacts";
+  const section = (): string => {
+    const guide = read("docs/self-hosting.md");
+    const start = guide.indexOf(TITLE);
+    expect(start, "section absente").toBeGreaterThan(-1);
+    const next = guide.indexOf("\n## ", start + TITLE.length);
+    return guide.slice(start, next === -1 ? undefined : next);
+  };
+
+  it("est placée entre Uninstall et Known limitations et annoncée dans l'introduction", () => {
+    const guide = read("docs/self-hosting.md");
+
+    expect(guide.indexOf("## Uninstall")).toBeLessThan(guide.indexOf(TITLE));
+    expect(guide.indexOf(TITLE)).toBeLessThan(guide.indexOf("## Known limitations"));
+    expect(guide).toContain("There are three ways to install:");
+    expect(guide).toContain("(#installing-without-docker-release-artefacts)");
+  });
+
+  it.each(["api", "web", "portal", "facturx"] as const)("télécharge le tarball %s sous le nom exact", (component) => {
+    const expected = `releases/download/\${NOLVI_TAG}/${artefactFileName(component, "${NOLVI_VERSION}")}`;
+
+    expect(section()).toContain(expected);
+  });
+
+  it("vérifie les sommes avec SHA256SUMS et sha256sum -c", () => {
+    expect(section()).toContain("releases/download/${NOLVI_TAG}/SHA256SUMS");
+    expect(section()).toContain("sha256sum -c");
+  });
+
+  it("nomme les paquets apt de l'image api, présents dans apps/api/Dockerfile", () => {
+    const dockerfile = read("apps/api/Dockerfile");
+    for (const pkg of ["chromium", "fonts-liberation"]) {
+      expect(dockerfile, pkg).toContain(pkg);
+      expect(section(), pkg).toContain(`\`${pkg}\``);
+    }
+  });
+
+  it("nomme les six paquets apt de Factur-X, présents dans services/facturx/Dockerfile", () => {
+    const dockerfile = read("services/facturx/Dockerfile");
+    for (const pkg of ["libpango-1.0-0", "libpangocairo-1.0-0", "libcairo2", "libgdk-pixbuf-2.0-0", "libffi-dev", "fonts-dejavu"]) {
+      expect(dockerfile, pkg).toContain(pkg);
+      expect(section(), pkg).toContain(`\`${pkg}\``);
+    }
+  });
+
+  it("épingle la version d'uv de l'image Factur-X", () => {
+    const pinned = /ghcr\.io\/astral-sh\/uv:(\d+\.\d+\.\d+)\s/.exec(read("services/facturx/Dockerfile"))?.[1];
+
+    expect(pinned).toBeDefined();
+    expect(section()).toContain(`[uv](https://docs.astral.sh/uv/) ${pinned},`);
+  });
+
+  it("annonce la version majeure de Node.js de l'image api", () => {
+    const major = /^FROM node:(\d+)-slim AS build$/m.exec(read("apps/api/Dockerfile"))?.[1];
+
+    expect(major).toBeDefined();
+    expect(section()).toContain(`Node.js ${major}`);
+  });
+
+  it("RELEASING.md décrit les scripts, --artefacts-dir et SHA256SUMS", () => {
+    const releasing = read("RELEASING.md");
+
+    for (const needle of ["scripts/release-artefacts.sh", "--artefacts-dir", "--no-artefacts", "SHA256SUMS"]) {
+      expect(releasing, needle).toContain(needle);
+    }
+  });
+
+  it("CHANGELOG.md annonce les artefacts sous Unreleased", () => {
+    const changelog = read("CHANGELOG.md");
+    const unreleased = changelog.slice(changelog.indexOf("## [Unreleased]"), changelog.indexOf("### Security"));
+
+    expect(unreleased).toContain("### Added");
+    expect(unreleased).toContain("SHA256SUMS");
+  });
+});

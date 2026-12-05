@@ -13,12 +13,17 @@ Automated, and gated:
 - `.github/workflows/release.yml` (workflow `Release`) runs on a pushed `v*` tag or on a manual dispatch with the
   inputs `tag` and `publish`. Its `dry-run` job builds the four images (`nolvi-api`, `nolvi-web`,
   `nolvi-portal`, `nolvi-facturx`), starts them cold with `docker-compose.release.yml` and runs the operator
-  drill. It never pushes anything.
+  drill. It never pushes anything. Both jobs then build and check the release artefacts for installs without
+  Docker (`scripts/release-artefacts.sh`, `scripts/release-artefacts-smoke.sh`): four tarballs (API, dashboard,
+  portal, Factur-X) taken from the tested images and from `HEAD`, a `SHA256SUMS` file, a content check of every
+  tarball and a boot of the API tarball on Debian 12 with Node.js 24 against PostgreSQL 16. The dry run job uploads
+  nothing.
 - Its `publish` job runs only when the repository variable `NOLVI_RELEASE_PUBLISH` is `true` (and, for a manual
   run, when the `publish` input is also true). It rebuilds and smoke-tests its own images, then creates a **draft**
   GitHub release (this verifies the tag before anything is public) with the notes of `CHANGELOG.md` and three
-  assets: `docker-compose.release.yml`, `nolvi.env.example` (a copy of `.env.example`: GitHub renames an asset
-  whose name starts with a dot) and `Caddyfile`. Only then does it push the images with
+  installation assets: `docker-compose.release.yml`, `nolvi.env.example` (a copy of `.env.example`: GitHub renames
+  an asset whose name starts with a dot) and `Caddyfile`. The same single command attaches the four artefact
+  tarballs and `SHA256SUMS`, so the draft gets all of them or none. Only then does it push the images with
   `bash scripts/release-push.sh <version> --confirm-push`. The `latest` image tag moves (`--latest`) only when
   `node scripts/release.mjs is-latest <tag>` finds that the version is the highest `vX.Y.Z` tag, so a re-run on an
   older tag never moves `latest` backwards. If the draft step fails (for example a release already exists for the
@@ -42,6 +47,15 @@ renders the notes with `node scripts/release.mjs notes`, builds the four images 
 `scripts/release-images.sh`, then runs `scripts/release-smoke.sh`: cold start with random secrets from
 `node scripts/init-env.mjs`, health probes of api, portal, web and facturx through Caddy, then the backup,
 restore and update drill of `docs/self-hosting.md`. It never pushes, never tags and never logs in to a registry.
+
+It then builds and checks the release artefacts for installs without Docker (see "Installing without Docker:
+release artefacts" in `docs/self-hosting.md`) with `scripts/release-artefacts.sh` and
+`scripts/release-artefacts-smoke.sh`. This needs the network: pnpm downloads the API runtime packages inside the
+`nolvi-api` image. By default the artefacts are removed with the temporary worktree. Pass
+`--artefacts-dir <dir>` (a directory outside the repository that does not exist or is empty) to keep them, for
+example to test a native install by hand, and `--no-artefacts` to skip them. `--no-smoke` also skips the
+Debian 12 boot of the API tarball and keeps only the content check. The names, sizes and the kept path are printed
+at the end; no size has been measured yet.
 
 Measured on the build machine for `--tag v1.3` (mostly cached layers): 245 s in total. Image sizes:
 `nolvi-api` 2.75 GB, `nolvi-facturx` 1.32 GB, `nolvi-web` 105 MB, `nolvi-portal` 102 MB. A cold build takes
@@ -296,8 +310,8 @@ and is never moved or deleted.
   ```
 
 - [ ] **15. Review the draft and the packages.**
-  Check the draft notes against `CHANGELOG.md` and the three assets (`docker-compose.release.yml`,
-  `.env.example`, `Caddyfile`):
+  Check the draft notes against `CHANGELOG.md` and the assets: the three installation files
+  (`docker-compose.release.yml`, `.env.example`, `Caddyfile`), the four artefact tarballs and `SHA256SUMS`:
 
   ```bash
   gh release view v1.3.1 --repo nolvihq/nolvi
