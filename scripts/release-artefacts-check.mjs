@@ -13,6 +13,8 @@ import { fileURLToPath } from "node:url";
 //   node scripts/release-artefacts-check.mjs check <version> <dossier> [composant...]
 //       Vérifie SHA256SUMS et le contenu de chaque tarball (listing GNU tar) ; code 1 et liste des problèmes sinon.
 //       Seuls des chemins et des noms sont affichés, jamais le contenu d'un fichier.
+//   node scripts/release-artefacts-check.mjs lockcheck <arbre-api-préparé> <pnpm-lock.yaml>
+//       Vérifie que l'arbre de pnpm deploy n'installe que des paquets du lockfile, à la même intégrité.
 //
 // SHA-256 par lecture en flux avec node:crypto (jamais un outil shell) : même résultat sous Linux et Git Bash.
 // Les fonctions pures sont testées par tests/release-artefacts.spec.ts.
@@ -29,6 +31,8 @@ const VERSION_PLACEHOLDER = "${NOLVI_VERSION}";
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 // Un fichier de clé ou de certificat n'a rien à faire hors de node_modules (les paquets en embarquent de test).
 const KEY_EXTENSIONS = [".pem", ".key", ".p12", ".pfx", ".crt", ".jks"];
+// Fichiers d'identifiants (registre npm, netrc, clés SSH) : refusés hors d'un paquet tiers, comme les clés.
+const CREDENTIAL_FILES = [".npmrc", ".netrc", "id_rsa", "id_ed25519", "id_ecdsa", "id_dsa"];
 const PRIVATE_SEGMENTS = ["private", ".planning", "_nlnet-grant", "_funding-ecosystem", ".claude", "graphify-out"];
 // Séparateurs que GNU tar écrit entre un lien et sa cible : un nom qui les contient rend le listing ambigu.
 const LINK_SEPARATORS = [" -> ", " link to "];
@@ -246,6 +250,9 @@ function commonProblems(entry, top) {
     if (entry.type !== "dir" && KEY_EXTENSIONS.some((ext) => base.toLowerCase().endsWith(ext))) {
       problems.push(`fichier de clé ou certificat hors d'un paquet tiers : ${path}`);
     }
+    if (entry.type !== "dir" && CREDENTIAL_FILES.includes(base)) {
+      problems.push(`fichier d'identifiants hors d'un paquet tiers : ${path}`);
+    }
     const privateSegment = segments.find((segment) => PRIVATE_SEGMENTS.includes(segment));
     if (privateSegment) problems.push(`dossier privé ${privateSegment} : ${path}`);
   }
@@ -412,6 +419,71 @@ export function verifyArtefactDir(version, dir, components) {
   return problems;
 }
 
+// Section packages d'un lockfile pnpm v9 : clé "nom@version" -> résolution (integrity ou directory).
+const LOCK_KEY_LINE = /^ {2}'?([^\s']+)'?:\s*$/;
+const LOCK_RESOLUTION_LINE = /^ {4}resolution: \{(.*)\}\s*$/;
+// Copies des paquets du dépôt : pnpm deploy les résout comme dossiers, la racine les liste en importers.
+const WORKSPACE_PACKAGE_KEY = /^@nolvi\/[a-z0-9-]+@file:packages\/[a-z0-9/-]+$/;
+
+/** Résolutions de la section packages d'un lockfile pnpm (Map clé -> texte de la résolution). */
+export function parseLockPackages(text) {
+  const packages = new Map();
+  let inPackages = false;
+  let current = null;
+  for (const line of String(text).split(/\r?\n/)) {
+    if (/^\S/.test(line)) {
+      inPackages = line.startsWith("packages:");
+      current = null;
+      continue;
+    }
+    if (!inPackages) continue;
+    const key = LOCK_KEY_LINE.exec(line);
+    if (key) {
+      current = key[1];
+      packages.set(current, null);
+      continue;
+    }
+    const resolution = LOCK_RESOLUTION_LINE.exec(line);
+    if (resolution && current) packages.set(current, resolution[1]);
+  }
+  return packages;
+}
+
+/** "nom@version" d'un dossier du store .pnpm, ou null si pnpm a tronqué le nom (version illisible). */
+export function storeDirPackage(dirName) {
+  const base = dirName.split("_")[0];
+  const at = base.lastIndexOf("@");
+  if (at <= 0) return null;
+  const version = base.slice(at + 1);
+  if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version)) return null;
+  return `${base.slice(0, at).replace("+", "/")}@${version}`;
+}
+
+/**
+ * Le deploy hérité de pnpm ignore --frozen-lockfile : on vérifie que l'arbre déployé n'installe que des paquets de
+ * pnpm-lock.yaml, à la même intégrité. deployLock = node_modules/.pnpm/lock.yaml du deploy, storeDirs = dossiers de
+ * node_modules/.pnpm. Retourne la liste des écarts (vide = conforme).
+ */
+export function lockDrift(deployLock, rootLock, storeDirs) {
+  const root = parseLockPackages(rootLock);
+  const deployed = parseLockPackages(deployLock);
+  const problems = [];
+  if (deployed.size === 0) problems.push("lock.yaml du deploy vide ou illisible");
+  for (const [key, resolution] of deployed) {
+    if (WORKSPACE_PACKAGE_KEY.test(key)) continue;
+    if (!root.has(key)) problems.push(`paquet déployé absent de pnpm-lock.yaml : ${key}`);
+    else if (root.get(key) !== resolution) problems.push(`intégrité différente de pnpm-lock.yaml : ${key}`);
+  }
+  const rootNames = new Set([...root.keys()].map((key) => key.replace(/\(.*$/, "")));
+  for (const dir of storeDirs) {
+    const pkg = storeDirPackage(dir);
+    if (pkg && !pkg.startsWith("@nolvi/") && !rootNames.has(pkg)) {
+      problems.push(`dossier du store absent de pnpm-lock.yaml : ${dir}`);
+    }
+  }
+  return problems;
+}
+
 /** Problème de taille d'un tarball sous son plancher (null si la taille convient). */
 export function checkSize(component, bytes) {
   const floor = SIZE_FLOORS[component];
@@ -434,6 +506,20 @@ function listTarball(dir, name) {
     throw new Error(`tar a échoué sur ${name} : ${result.error?.message ?? result.stderr.trim().split("\n").at(-1)}`);
   }
   return parseTarListing(result.stdout);
+}
+
+function runLockCheck(stage, lockfile) {
+  const store = join(stage, "node_modules", ".pnpm");
+  const problems = lockDrift(
+    readFileSync(join(store, "lock.yaml"), "utf8"),
+    readFileSync(lockfile, "utf8"),
+    readdirSync(store).filter((name) => name !== "node_modules" && name !== "lock.yaml"),
+  );
+  if (problems.length > 0) {
+    for (const problem of problems) console.error(`[release-artefacts-check] ${problem}`);
+    fail(`${problems.length} écart(s) entre l'arbre déployé et pnpm-lock.yaml`);
+  }
+  console.log("[release-artefacts-check] arbre déployé conforme à pnpm-lock.yaml");
 }
 
 function runCheck(version, dir, requested) {
@@ -470,8 +556,12 @@ function main(argv) {
       assertVersion(args[0], false);
       for (const component of args.slice(2)) assertComponent(component);
       runCheck(args[0], resolve(args[1]), args.slice(2));
+    } else if (command === "lockcheck" && args.length === 2) {
+      runLockCheck(resolve(args[0]), resolve(args[1]));
     } else {
-      fail("usage : name <composant> <version> | sums <dossier> | check <version> <dossier> [composant...]");
+      fail(
+        "usage : name <composant> <version> | sums <dossier> | check <version> <dossier> [composant...] | lockcheck <arbre> <lockfile>",
+      );
     }
   } catch (err) {
     fail(err.message);

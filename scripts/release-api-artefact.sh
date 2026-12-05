@@ -54,9 +54,7 @@ stage="$(host_path "$(cd "$stage_arg" && pwd)")"
 rmdir "$stage"
 
 # Pas de --frozen-lockfile : le deploy hérité l'accepte mais l'ignore (une dépendance absente du lockfile s'installe
-# quand même). Les versions déployées sont celles de pnpm-lock.yaml parce que l'image a fait
-# `pnpm install --frozen-lockfile` au même commit (package.json et lockfile cohérents) ; vérifié le 05/12/2026 sur
-# une préparation locale : toutes les versions lisibles du store .pnpm sont des entrées du lockfile.
+# quand même). La conformité au lockfile est donc vérifiée après le deploy (lockcheck, plus bas).
 for attempt in $(seq 1 "$DEPLOY_ATTEMPTS"); do
   log "pnpm deploy --legacy --prod vers ${stage} (tentative ${attempt}/${DEPLOY_ATTEMPTS})"
   if pnpm --filter api deploy --legacy --prod --prefer-offline "$stage"; then
@@ -83,6 +81,10 @@ find "$stage/node_modules" -type d -name .bin -prune -exec rm -rf {} +
 # Le hoist caché de pnpm garde un lien vers le paquet déployé lui-même (apps/api de l'espace de travail, chemin
 # absolu hors de l'arbre) : refusé par le contrôle de l'archive et sans cible chez l'opérateur. Rien ne l'importe.
 rm -rf "$stage/node_modules/.pnpm/node_modules/api"
+
+# Chaque paquet installé doit être une entrée de pnpm-lock.yaml, à la même intégrité : sinon l'artefact embarquerait
+# une version ni testée ni auditée.
+node scripts/release-artefacts-check.mjs lockcheck "$stage" pnpm-lock.yaml || die "arbre déployé non conforme à pnpm-lock.yaml"
 
 mkdir -p "$stage/dist"
 for name in main.js migrate.js cli.js; do

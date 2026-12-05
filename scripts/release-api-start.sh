@@ -14,6 +14,9 @@ set -e
 
 root=$(cd "$(dirname "$0")" && pwd -P)
 
+# Pause entre deux passes : une base qui démarre ou un incident passager ne consomme pas les 8 passes d'un coup.
+MIGRATE_RETRY_DELAY_S=2
+
 NODE_ENV="${NODE_ENV:-production}"
 export NODE_ENV
 
@@ -51,7 +54,9 @@ for attempt in 1 2 3 4 5 6 7 8; do
     echo "[start] ERREUR : configuration invalide (variable nommée ci-dessus), démarrage refusé sans relance" >&2
     exit 3
   fi
-  echo "[start] passe additive $attempt incomplete (collision type parallele), relance..."
+  # Autre code : collision des CREATE parallèles de better-auth, mais aussi base injoignable, mémoire (137)...
+  echo "[start] passe $attempt incomplete (code $code), relance dans ${MIGRATE_RETRY_DELAY_S} s..."
+  if [ "$attempt" -lt 8 ]; then sleep "$MIGRATE_RETRY_DELAY_S"; fi
 done
 if [ "$migrate_ok" != "1" ]; then
   echo "[start] ERREUR : migrations non convergees en 8 passes" >&2

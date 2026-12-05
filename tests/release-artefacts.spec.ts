@@ -7,6 +7,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import {
   artefactFileName,
   checkEntries,
+  lockDrift,
   parseTarListing,
   topDir,
   verifyArtefactDir,
@@ -342,6 +343,14 @@ describe("checkEntries, règles communes", () => {
     expect(byCase.some((p) => p.includes("passant par un lien symbolique"))).toBe(true);
   });
 
+  it.each([".npmrc", ".netrc", "id_rsa", "id_ed25519"])(
+    "refuse le fichier d'identifiants %s hors d'un paquet tiers et l'accepte dedans",
+    (name) => {
+      expect(withExtra(file(`${API_TOP}/dist/${name}`)).some((p) => p.includes("identifiants"))).toBe(true);
+      expect(withExtra(file(`${API_TOP}/node_modules/x/${name}`))).toEqual([]);
+    },
+  );
+
   it("refuse une entrée ambiguë du listing", () => {
     const ambiguous: Entry = { ...link(`${API_TOP}/a`, "b -> ../../x"), ambiguous: true };
 
@@ -532,6 +541,119 @@ describe("writeChecksums et verifyArtefactDir", () => {
     rmSync(join(target, "SHA256SUMS"));
 
     expect(verifyArtefactDir(VERSION, target, ["api", "web", "portal", "facturx"]).some((p) => p.includes("SHA256SUMS"))).toBe(true);
+  });
+});
+
+describe("lockDrift : arbre de pnpm deploy contre pnpm-lock.yaml", () => {
+  const lock = (...entries: [string, string][]): string =>
+    [
+      "lockfileVersion: '9.0'",
+      "",
+      "importers:",
+      "",
+      "  .: {}",
+      "",
+      "packages:",
+      "",
+      ...entries.flatMap(([key, resolution]) => [`  '${key}':`, `    resolution: {${resolution}}`, ""]),
+      "snapshots:",
+      "",
+      "  'a@1.0.0': {}",
+      "",
+    ].join("\n");
+  const ROOT_LOCK = lock(["a@1.0.0", "integrity: sha512-AAA"], ["@scope/b@2.0.0", "integrity: sha512-BBB"]);
+
+  it("ne signale rien quand chaque paquet déployé est dans le lockfile à la même intégrité", () => {
+    const deployed = lock(
+      ["a@1.0.0", "integrity: sha512-AAA"],
+      ["@nolvi/db@file:packages/shared/db", "directory: packages/shared/db, type: directory"],
+    );
+
+    expect(lockDrift(deployed, ROOT_LOCK, ["a@1.0.0", "@scope+b@2.0.0_abc", "@nolvi+db@file+packages+shared+db"])).toEqual(
+      [],
+    );
+  });
+
+  it("signale un paquet absent du lockfile, dans lock.yaml comme dans le store", () => {
+    const deployed = lock(["a@1.0.0", "integrity: sha512-AAA"], ["left-pad@1.3.0", "integrity: sha512-LLL"]);
+
+    const problems = lockDrift(deployed, ROOT_LOCK, ["a@1.0.0", "left-pad@1.3.0"]);
+
+    expect(problems.filter((p) => p.includes("left-pad@1.3.0"))).toHaveLength(2);
+  });
+
+  it("signale une intégrité différente et un lock.yaml de deploy vide", () => {
+    expect(lockDrift(lock(["a@1.0.0", "integrity: sha512-XXX"]), ROOT_LOCK, [])).toEqual([
+      "intégrité différente de pnpm-lock.yaml : a@1.0.0",
+    ]);
+    expect(lockDrift("lockfileVersion: '9.0'\n", ROOT_LOCK, []).some((p) => p.includes("vide"))).toBe(true);
+  });
+
+  it("ignore un dossier de store au nom tronqué par pnpm (couvert par lock.yaml)", () => {
+    expect(lockDrift(lock(["a@1.0.0", "integrity: sha512-AAA"]), ROOT_LOCK, ["@tiptap+extension-ordered-l_546ddd"])).toEqual(
+      [],
+    );
+  });
+});
+
+describe("start.sh : boucle de migrations exécutée avec un node factice", () => {
+  // Arbre minimal du tarball : start.sh, node_modules/@nolvi/db, dist/. Le faux node lit la suite de codes de sortie
+  // de migrate.js dans FAKE_CODES et note chaque appel ; main.js répond 0.
+  function runStart(codes: string): { status: number | null; calls: string[]; output: string } {
+    const top = tempDir();
+    mkdirSync(join(top, "node_modules", "@nolvi", "db"), { recursive: true });
+    mkdirSync(join(top, "dist"));
+    writeFileSync(join(top, "start.sh"), read("scripts/release-api-start.sh"));
+    const bin = join(top, "fakebin");
+    mkdirSync(bin);
+    writeFileSync(
+      join(bin, "node"),
+      [
+        "#!/bin/sh",
+        'echo "$1" >> "$FAKE_LOG"',
+        'case "$1" in',
+        "  *main.js) exit 0 ;;",
+        "esac",
+        'n=$(grep -c migrate "$FAKE_LOG")',
+        'code=$(echo "$FAKE_CODES" | cut -d" " -f"$n")',
+        'exit "${code:-1}"',
+        "",
+      ].join("\n"),
+      { mode: 0o755 },
+    );
+    const log = join(top, "calls.log");
+    writeFileSync(log, "");
+    const result = spawnSync("sh", [join(top, "start.sh").replace(/\\/g, "/")], {
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${bin}${process.platform === "win32" ? ";" : ":"}${process.env.PATH}`, FAKE_CODES: codes, FAKE_LOG: log },
+    });
+    const calls = readFileSync(log, "utf8").trim().split("\n").filter(Boolean).map((line) => line.replace(/^.*\//, ""));
+    return { status: result.status, calls, output: `${result.stdout}${result.stderr}` };
+  }
+
+  it("démarre l'API après une passe réussie", () => {
+    const { status, calls } = runStart("0");
+
+    expect(status).toBe(0);
+    expect(calls).toEqual(["migrate.js", "main.js"]);
+  });
+
+  it.each([
+    ["2", 2],
+    ["3", 3],
+  ])("s'arrête sans relance sur le code %s", (code, expected) => {
+    const { status, calls } = runStart(code);
+
+    expect(status).toBe(expected);
+    expect(calls).toEqual(["migrate.js"]);
+  });
+
+  it("relance après un autre code en affichant ce code, puis démarre", () => {
+    const { status, calls, output } = runStart("1 0");
+
+    expect(status).toBe(0);
+    expect(calls).toEqual(["migrate.js", "migrate.js", "main.js"]);
+    expect(output).toContain("(code 1)");
   });
 });
 

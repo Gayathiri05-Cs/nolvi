@@ -133,9 +133,9 @@ jobs:
         run: bash scripts/release-artefacts-smoke.sh "$VERSION" "$RUNNER_TEMP/artefacts"
 
       # Avant tout push : un brouillon est invisible, et la création vérifie le tag (--verify-tag). Si elle échoue
-      # (release déjà existante, tag absent), aucune image publique n'est sortie sans release. Une seule création,
-      # atomique : le brouillon reçoit les trois fichiers d'installation, les quatre artefacts et SHA256SUMS, ou
-      # rien. GitHub renomme un asset dont le nom commence par un point (.env.example deviendrait
+      # (release déjà existante, tag absent), aucune image publique n'est sortie sans release. Une seule commande
+      # crée le brouillon avec les trois fichiers d'installation, les quatre artefacts et SHA256SUMS ; si un envoi
+      # échoue en cours, un brouillon partiel peut rester (invisible) et le job s'arrête avant toute image. GitHub renomme un asset dont le nom commence par un point (.env.example deviendrait
       # default.env.example) : le modèle d'environnement est publié sous le nom nolvi.env.example, celui que
       # docs/self-hosting.md télécharge.
       - name: Release brouillon
