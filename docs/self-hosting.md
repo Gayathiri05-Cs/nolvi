@@ -68,7 +68,7 @@ The script never overwrites an existing `.env` (it exits with an error instead).
 
 ```bash
 node scripts/init-env.mjs --out /opt/nolvi/.env \
-  --set NOLVI_IMAGE_TAG=1.3.4 \
+  --set NOLVI_IMAGE_TAG=1.4.0 \
   --set BETTER_AUTH_URL=https://nolvi.example.com \
   --set APP_ORIGIN=https://nolvi.example.com \
   --set PORTAL_APP_URL=https://portal.example.com
@@ -115,7 +115,7 @@ Always pass the compose file with `-f`. A bare compose command in a source check
 
 ### Release images
 
-To pin the version, set `NOLVI_IMAGE_TAG` in `.env` (for example `NOLVI_IMAGE_TAG=1.3.4`, without the `v`). Without it, the compose file uses `latest`.
+To pin the version, set `NOLVI_IMAGE_TAG` in `.env` (for example `NOLVI_IMAGE_TAG=1.4.0`, without the `v`). Without it, the compose file uses `latest`.
 
 ```bash
 docker compose -f docker-compose.release.yml --env-file .env up -d
@@ -184,7 +184,7 @@ The API checks these variables at startup and stops with a message that names th
 | `SIGNING_P12_PASSPHRASE` | Passphrase of that certificate | `openssl rand -hex 16` | Yes |
 | `APP_ORIGIN` | Public origin used in links sent to clients | Same value as `BETTER_AUTH_URL` | No (falls back to `BETTER_AUTH_URL`) |
 | `PORTAL_APP_URL` | Public URL of the client portal | `https://portal.example.com` | No (defaults to `http://localhost:5174`) |
-| `NOLVI_IMAGE_TAG` | Version of the release images | `1.3.4` | No (defaults to `latest`) |
+| `NOLVI_IMAGE_TAG` | Version of the release images | `1.4.0` | No (defaults to `latest`) |
 | `SMTP_HOST`, `MAIL_FROM` and the other `SMTP_*` | Outgoing email | Your SMTP provider | No: without them, emails are only logged |
 
 `MINIO_ACCESS_KEY` and `MINIO_SECRET_KEY` are required in `s3` mode only: with `STORAGE_DRIVER=local` the API starts without them.

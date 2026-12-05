@@ -429,6 +429,7 @@ is-plain-obj | MIT | https://github.com/sindresorhus/is-plain-obj#readme
 is-potential-custom-element-name | MIT | https://github.com/mathiasbynens/is-potential-custom-element-name
 is-promise | MIT | https://github.com/then/is-promise#readme
 is-property | MIT | https://github.com/mikolalysenko/is-property#readme
+is-unsafe | MIT | https://github.com/NaturalIntelligence/is-unsafe#readme
 isexe | ISC | https://github.com/isaacs/isexe#readme
 istanbul-lib-coverage | BSD-3-Clause | https://istanbul.js.org/
 istanbul-lib-report | BSD-3-Clause | https://istanbul.js.org/
@@ -600,6 +601,7 @@ require-from-string | MIT | https://github.com/floatdrop/require-from-string#rea
 reselect | MIT | https://github.com/reduxjs/reselect#readme
 retry | MIT | https://github.com/tim-kos/node-retry
 rolldown | MIT | https://rolldown.rs/
+rollup | MIT | https://rollupjs.org/
 rope-sequence | MIT | https://github.com/marijnh/rope-sequence#readme
 rou3 | MIT | https://github.com/h3js/rou3#readme
 router | MIT | https://github.com/pillarjs/router#readme
