@@ -6,10 +6,11 @@ Nolvi runs as a Docker Compose stack: PostgreSQL, MinIO (file storage), the Nest
 
 Some log lines and startup errors are still written in French. They are quoted word for word in code spans, so that you can search your logs for them.
 
-There are two ways to install:
+There are three ways to install:
 
 - **Release images**: you download three files and Docker pulls the prebuilt images from `ghcr.io/nolvihq/nolvi-*`.
 - **From source**: you clone the repository and Docker builds the images on your machine.
+- **Without Docker**: you download prebuilt release artefacts and run them natively, see [Installing without Docker: release artefacts](#installing-without-docker-release-artefacts).
 
 ## Prerequisites
 
@@ -355,6 +356,44 @@ docker compose -f docker-compose.release.yml --env-file .env down -v
 ```
 
 For a source install, use `-f docker-compose.yml` in both commands. Then remove the installation directory and, if you want, the images (`docker image ls | grep nolvi`).
+
+## Installing without Docker: release artefacts
+
+Every release also carries prebuilt files for a native install, for example a YunoHost package, so that nothing is compiled on the server (a source build needs about 3 GB of RAM). The API, dashboard and portal files come from the same images the release smoke tested; the Factur-X files are the service source of the release commit. Docker is not needed to run them, but you still provide PostgreSQL and a reverse proxy yourself.
+
+The file names use `X.Y.Z` while the download path uses the exact tag name: tag `v1.4` gives version `1.4.0`, so set `NOLVI_TAG=v1.4` and `NOLVI_VERSION=1.4.0`. Download and verify them:
+
+```bash
+NOLVI_TAG=v1.4.0
+NOLVI_VERSION=1.4.0
+curl -fLO "https://github.com/nolvihq/nolvi/releases/download/${NOLVI_TAG}/nolvi-api-${NOLVI_VERSION}-linux-x64.tar.gz"
+curl -fLO "https://github.com/nolvihq/nolvi/releases/download/${NOLVI_TAG}/nolvi-web-${NOLVI_VERSION}.tar.gz"
+curl -fLO "https://github.com/nolvihq/nolvi/releases/download/${NOLVI_TAG}/nolvi-portal-${NOLVI_VERSION}.tar.gz"
+curl -fLO "https://github.com/nolvihq/nolvi/releases/download/${NOLVI_TAG}/nolvi-facturx-${NOLVI_VERSION}.tar.gz"
+curl -fLO "https://github.com/nolvihq/nolvi/releases/download/${NOLVI_TAG}/SHA256SUMS"
+sha256sum -c --ignore-missing SHA256SUMS
+```
+
+`SHA256SUMS` is published next to the files and shares their trust: it detects a damaged download, it is not a signature. Each tarball holds a single directory named like the file without its extension. No secret ships in any of them.
+
+Extract as root with `tar -xzf <file> --no-same-owner` into a directory such as `/opt/nolvi`, keep the files owned by root, and run each service as a dedicated unprivileged user (for example a systemd unit with `User=nolvi`) that cannot write to it. That user still needs a writable home directory: Chromium writes its profile and crash database there, and without one the API stops at boot with `chrome_crashpad_handler: --database is required`. A system user created with `--home-dir /nonexistent` has none, so give the API unit one, for example `Environment=HOME=/var/lib/nolvi` (a directory owned by that user, outside the install tree). For Factur-X, the Python that uv installs must be readable by that user: run `uv sync` with `UV_PYTHON_INSTALL_DIR` set to a directory outside root's home (for example `/opt/nolvi/python`). This layout was checked by hand on Debian 12 (files owned by root, both services run by a dedicated user through systemd); the release workflow does not test it: it boots the API as root in a container.
+
+**API.** Debian 12 on `amd64` and Node.js 24 (the major of the image). Install `chromium`, `fonts-liberation` and `ca-certificates` with apt: the API starts Chromium at boot to render PDFs. You also need PostgreSQL 16. For files, the simplest choice without MinIO is the disk driver: set `STORAGE_DRIVER=local` and `STORAGE_LOCAL_DIR` (see [File storage](#file-storage)); S3-compatible storage with the `MINIO_*` variables also works. The environment is the `api` block of `docker-compose.release.yml` (see [Required variables](#required-variables)) with host values instead of the compose service names: the host in `DATABASE_URL`, `FACTURX_URL` (for example `http://127.0.0.1:8000`) and, in `s3` mode, `MINIO_ENDPOINT`, `MINIO_PORT` and `MINIO_USE_SSL`. Add `PORT=3000` and `PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium`; `NODE_ENV` defaults to `production`. Export the variables (or let systemd do it), extract the tarball and run `./start.sh` from its directory. It applies the migrations, retried up to 8 passes, then starts the API. Exit code 2 means a divergent schema and exit code 3 an invalid configuration: neither is retried (see [UPGRADE.md](../UPGRADE.md)). The code for the first account is printed on a line containing `Code d'installation`. The operator command to reset a password is `node dist/cli.js reset-password <email>`.
+
+**Dashboard and portal.** Static files, with no runtime configuration file: the apps call same-origin paths, so nothing is rebuilt per domain. Serve each at the root of its origin (the Vite base is `/`; a sub-path needs a rebuild). The reverse proxy rules are those of the `Caddyfile`:
+
+- Dashboard origin: `/api/health` goes to the API as `/health`; `/api/*`, `/mcp*` and `/.well-known/oauth-*` go to the API (port 3000); everything else is the static files, with a fallback to `index.html`.
+- Portal origin (`PORTAL_APP_URL`): `/portal/*` goes to the API; everything else is the portal files, with the same fallback.
+- Cache: `index.html` is never cached without revalidation and `/assets/` is cached for one year (`immutable`), as in `apps/web/nginx.conf` and `apps/portal/nginx.conf`.
+- Add the three security headers of the `Caddyfile` to both origins.
+
+Card payment in the dashboard needs a web build made with `VITE_STRIPE_PUBLISHABLE_KEY`, as with the published image (see [Known limitations](#known-limitations)).
+
+**Factur-X.** The service needs Python 3.12, and Debian 12 ships 3.11. Install [uv](https://docs.astral.sh/uv/) 0.13.10, the version pinned by `services/facturx/Dockerfile`: it downloads a managed CPython 3.12 from `.python-version` while running `uv sync --frozen --no-dev` in the extracted directory. Then run `.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000`. Install `libpango-1.0-0`, `libpangocairo-1.0-0`, `libcairo2`, `libgdk-pixbuf-2.0-0`, `libffi-dev` and `fonts-dejavu` with apt, plus `ghostscript` only if you set `FACTURX_BASE_ENGINE=ghostscript`. The Schematron and XSD files come with the `factur-x` package. Java and veraPDF are not needed at runtime (they only serve the conformance gate of the continuous integration).
+
+**Update.** Back up the database first (`pg_dump`, see [UPGRADE.md](../UPGRADE.md)), replace the directories with those of the new version, then restart `start.sh`: the migrations run first.
+
+**What is tested.** The release workflow boots the API tarball on Debian 12 with Node.js 24 against PostgreSQL 16 (migrations, install code, `/health`). The dashboard, portal and Factur-X tarballs are checked for their content only.
 
 ## Known limitations
 
